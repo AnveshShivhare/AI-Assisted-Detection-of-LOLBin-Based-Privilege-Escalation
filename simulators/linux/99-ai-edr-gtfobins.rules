@@ -1,0 +1,35 @@
+# ==============================================================================
+# AI-EDR Linux Auditd Ruleset (99-ai-edr-gtfobins.rules)
+# Install inside an ISOLATED Ubuntu Lab VM ONLY:
+#   sudo cp 99-ai-edr-gtfobins.rules /etc/audit/rules.d/
+#   sudo augenrules --load
+# ==============================================================================
+
+## Clear previous rules
+-D
+
+## Set kernel audit buffer (reduce event drops during bursts)
+-b 8192
+
+## Keep running on failure (log errors via syslog)
+-f 1
+
+## 1. Process execution (execve / execveat)
+-a always,exit -F arch=b64 -S execve,execveat -k process_exec
+-a always,exit -F arch=b32 -S execve,execveat -k process_exec
+
+## 2. Privilege-change syscalls
+-a always,exit -F arch=b64 -S setuid,setreuid,setresuid,setgid,setregid,setresgid -k priv_change
+-a always,exit -F arch=b32 -S setuid,setreuid,setresuid,setgid,setregid,setresgid -k priv_change
+
+## 3. Permission & ownership modifications (SUID staging, sensitive files)
+-a always,exit -F arch=b64 -S chmod,fchmod,fchmodat,chown,fchown,fchownat -k perm_mod
+-a always,exit -F arch=b32 -S chmod,fchmod,fchmodat,chown,fchown,fchownat -k perm_mod
+
+## 4. Identity, sudoers, and persistence file watches
+-w /etc/sudoers -p wa -k sudoers_mod
+-w /etc/sudoers.d/ -p wa -k sudoers_mod
+-w /etc/passwd -p wa -k identity_mod
+-w /etc/shadow -p rwa -k identity_mod
+-w /etc/crontab -p wa -k cron_mod
+-w /var/spool/cron/ -p wa -k cron_mod

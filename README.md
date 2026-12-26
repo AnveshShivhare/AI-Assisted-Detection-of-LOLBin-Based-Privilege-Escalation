@@ -1,143 +1,62 @@
-# AI-Assisted Privilege Escalation & LOLBin Attempt Detection
+# AI-EDR Threat Hunting Console (Linux Batch & Web Pipeline)
 
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Track: Defensive EDR](https://img.shields.io/badge/Track-Defensive%20EDR%20%2F%20Blue--Team-green.svg)]()
-
-> **M.Tech Major Project:** Blue-Team / Defensive Endpoint Detection & Response (EDR)  
-> Combining **Unsupervised Behavioral Anomaly Detection (Isolation Forest)** with **Zero-Shot LLM MITRE ATT&CK Attribution & Explainability**, evaluated across normal, chained, and obfuscated attack tiers.
+> **M.Tech Cyber Security Minor Project — Defensive Endpoint Detection & Response (EDR)**  
+> Linux-only, end-to-end batch and interactive web pipeline combining a **Frozen Zero-Refit Isolation Forest**, **Sliding Command Sequence Windows**, **Deterministic TruncatedSVD Embeddings**, and **Zero-Shot MITRE ATT&CK Attribution**.
 
 ---
 
-## 1. Project Overview & Architectural Pivot
+## 1. Architecture Summary
 
-While offensive AI research (e.g., PentestGPT, hackingBuddyGPT) focuses on automated exploit generation, this project executes a **defensive flip**:
-* **The Defensive Niche:** Catching dual-use **Living-off-the-Land Binaries (LOLBins)** and **Privilege Escalation (PrivEsc)** via host telemetry (Linux `auditd` + Windows Sysmon Event IDs 1 & 11).
-* **Sequence-Aware Feature Space:** Sliding command sequence windows ($N=3$ to $5$) combined with process lineage rarity and Shannon character entropy.
-* **Unsupervised Isolation Forest:** Trained strictly on clean benign baselines ($FPR \le 0.032$) to isolate post-exploitation deviations without requiring scarce labeled malicious training traces.
-* **Cognitive Explainability Layer:** Zero-shot Tier-3 SOC analyst persona converting mathematical z-score deviations into grounded plain-English narratives and MITRE ATT&CK technique IDs.
+All components share a single pure-TypeScript detection engine (`src/lib/pipeline/`):
 
----
-
-## 2. Directory Structure
-
-```text
-privesc-lolbin-detector/
-├── simulators/                     # Simulation scripts for isolated lab VMs
-│   ├── linux/
-│   │   ├── benign_baseline.sh      # Normal admin/developer activities
-│   │   └── privesc_gtfobins_attacks.sh # Tiers 1-3 GTFOBins & PrivEsc
-│   └── windows/
-│       ├── benign_baseline.ps1     # Normal user & admin PowerShell/cmd usage
-│       └── privesc_lolbins_attacks.ps1 # Tiers 1-3 LOLBins (certutil, mshta, etc.)
-├── pipeline/                       # Core Detection & Attribution Modules
-│   ├── feature_extractor.py        # Lineage rarity, entropy, & sliding windows
-│   ├── detector.py                 # Isolation Forest & supervised comparators
-│   ├── detector_model.joblib       # Serialized trained pipeline model
-│   └── llm_explainer.py            # Zero-shot SOC attribution (live API + offline)
-├── evaluation/                     # Benchmarking Suite & Dataset Generation
-│   ├── generate_synthetic_telemetry.py # Multi-OS auditd & Sysmon event generator
-│   ├── evaluate.py                 # Academic benchmark runner
-│   └── results/                    # Generated tables & high-res ablation plots
-│       ├── benchmark_report.md     # Formatted markdown benchmark tables
-│       ├── evaluation_summary.json # Machine-readable metrics summary
-│       ├── isolated_vs_sliding_window.png # Springer 2026 sequence ablation
-│       └── tier_performance_benchmark.png # SLR 2026 complexity breakdown
-├── data/                           # Generated synthetic telemetry datasets
-│   ├── benign_telemetry.json       # 1,250+ clean baseline events
-│   ├── attack_tier1.json           # Overt / isolated PrivEsc & LOLBins
-│   ├── attack_tier2.json           # Multi-step chained sequences
-│   ├── attack_tier3.json           # Obfuscated / stealthy intrusions
-│   └── full_evaluation_dataset.json # Combined dataset with ground truth
-├── dashboard/                      # SOC Analyst Console & SIEM Rules
-│   ├── dashboard_app.py            # Real-time Streamlit SOC console
-│   └── wazuh/
-│       └── local_rules.xml         # Custom Wazuh decoders & rules
-├── docs/                           # Academic Documentation
-│   ├── PROJECT_PROPOSAL.md         # Formal project proposal & scope
-│   ├── SYSTEM_ARCHITECTURE.md      # Detailed system architecture specification
-│   └── LITERATURE_REVIEW.md        # Comprehensive IEEE/APA literature review
-├── requirements.txt
-├── AGENTS.md
-└── GEMINI.md
-```
+- **Linux `auditd` Ingestion (`telemetry.ts`)**: Correlates `SYSCALL`, `EXECVE`, `PATH`, `CWD`, and `PROCTITLE` records by audit message ID, decodes hex-encoded `EXECVE` arguments, resolves `parent_process_name` from observed PID→comm mappings, and sorts chronologically.
+- **Feature Extraction (`featureExtractor.ts`)**: Computes 46 features in sliding-window mode (`N=3` default; `N=4, 5` ablated): lineage rarity, ancestral PID-tree depth, Shannon entropy, special-char ratio, untrusted path/scriptlet densities, generalizable `inline_subshell_exec_density` structural cues (no circular binary+flag overrides), deterministic 5D **TruncatedSVD** via deflated power iteration on TF-IDF, and sequence transition deltas (`entropy_delta`, `priv_escalated_in_window`, `token_acceleration`, `binary_changed`, burst frequency).
+- **Frozen Zero-Refit Detector (`isolationForest.ts`, `bundle.ts`)**: 150-tree unsupervised Isolation Forest trained strictly on benign baseline events, serialized with a SHA-256 integrity digest. Calling `.fit()` on a reloaded bundle throws a zero-refit error.
+- **Supervised Contrast Baselines (`supervised.ts`)**: Pure-TypeScript deterministic SMOTE, Decision Tree, and Random Forest trained strictly on Tier 1 attacks and tested on unseen Tiers 2–3 to reproduce the Stamp (2022) generalization gap.
+- **Sanitized Zero-Shot SOC Attribution (`explainer.ts`)**: Strips `label`, `tier`, `technique`, `mitre_technique_id`, and `source_provenance` before running deterministic MITRE ATT&CK attribution (or optional server-side OpenAI/Groq API dispatch).
+- **Turnkey Ubuntu VM Capture Kit (`simulators/linux/`)**: Standardized `auditd` rules (`99-ai-edr-gtfobins.rules`), 10-technique GTFOBins runner (`find`, `tar`, `python3`, `awk`, `vim`, `perl`, `env`, `tee`, `chmod`, `curl`), multi-step Tier 2 chains, Tier 3 executed obfuscations, low-signal recon stress test, and a capture wrapper (`capture_lab_kit.sh`) emitting clean unlabeled `.log` files plus a separate `evaluation_manifest.json`.
 
 ---
 
-## 3. Quick Start & Execution
+## 2. Batch CLI & Web Commands
 
-### Setup Local Environment
 ```bash
-# 1. Create and activate virtual environment
-python3 -m venv .venv
-source .venv/bin/activate
+# Install dependencies
+npm install
 
-# 2. Install dependencies
-pip install -r requirements.txt
+# Run unit & zero-refit verification tests
+npm test
+
+# Train and freeze a model bundle on benign baseline telemetry
+npm run cli:train -- --input data/real/benign_baseline.log --provenance REAL_AUDITD
+
+# Score unseen telemetry with strictly enforced zero refitting
+npm run cli:predict -- --input data/real/tier2_chains.log --explain
+
+# Run full 4-experiment academic evaluation suite (JSON + Markdown reports)
+npm run cli:evaluate -- --manifest data/real/evaluation_manifest.json --bundle models/real_auditd_bundle.json
+
+# Start interactive SOC web console on http://0.0.0.0:3000
+npm run dev
+
+# Build production frontend bundle & lint
+npm run build && npm run lint
 ```
 
-### Reproduce Benchmarks
-```bash
-# 1. Generate synthetic Sysmon & auditd datasets (Tiers 0 - 3)
-python evaluation/generate_synthetic_telemetry.py data
-
-# 2. Run the full academic evaluation suite
-python evaluation/evaluate.py data evaluation/results
-```
-
-### Launch Interactive SOC Dashboard
-```bash
-streamlit run dashboard/dashboard_app.py
-```
+Optional server-side environment variables (see `.env.example`):
+- `OPENAI_API_KEY` or `GROQ_API_KEY`: Enable live LLM SOC attribution (falls back automatically to deterministic offline MITRE ATT&CK rules when unset).
 
 ---
 
-## 4. Key Experimental Results
+## 3. Data Provenance Discipline
 
-### Experiment 1: Isolated Commands vs. Sliding Windows (Springer 2026)
-| Feature Mode | Precision | Recall | $F_1$-Score | FPR | Latency / Ev |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Single Isolated Command | 0.9287 | 0.6735 | 0.7808 | 0.1008 | 0.075 ms |
-| **Sliding Window ($N=3$)** | **0.9813** | **0.8571** | **0.9150** | **0.0318** | **0.086 ms** |
-
-*Key Insight:* Post-exploitation commands (e.g., `whoami`, `cat`) resemble normal administration in isolation. Capturing temporal sliding windows elevates recall from $67.4\%$ to $85.7\%$ and decreases FPR from $10.1\%$ to $3.2\%$.
-
-### Experiment 2: Performance Across Attack Complexity Tiers (SLR 2026)
-| Attack Tier | Attack Events | Precision | Recall | $F_1$-Score | FPR |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Tier 1 (Overt / Isolated)** | 300 | 0.9596 | **0.9500** | 0.9548 | 0.0318 |
-| **Tier 2 (Chained Sequences)** | 285 | 0.9524 | **0.8421** | 0.8939 | 0.0318 |
-| **Tier 3 (Obfuscated / Stealthy)** | 150 | 0.8974 | **0.7000** | 0.7865 | 0.0318 |
-
-*Key Insight:* Demonstrates the foundational literature hypothesis (SLR 2026): Isolation Forest achieves peak recall on overt anomalies ($95.0\%$), strong sequence detection on chained multi-step sequences ($84.2\%$), and exhibits expected degradation on subtle low-entropy obfuscations ($70.0\%$).
-
-### Experiment 3: Supervised Generalization Failure (Stamp 2022) vs. Unsupervised Anomaly Detection
-| Model Architecture | Precision | Recall | $F_1$-Score | FPR | Evaluation Scope |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| **Isolation Forest (Unsupervised)** | **0.9664** | **0.7931** | **0.8712** | **0.0318** | **Unseen Tiers (Tiers 2 & 3) [0 attack labels in train]** |
-| RandomForest (Supervised Benchmark) | 1.0000 | 0.4828 | 0.6512 | 0.0000 | Unseen Tiers (Tiers 2 & 3) [Trained on Tier 1 Overt] |
-| DecisionTree (Supervised Benchmark) | 1.0000 | 0.4828 | 0.6512 | 0.0000 | Unseen Tiers (Tiers 2 & 3) [Trained on Tier 1 Overt] |
-| RandomForest (Seen Tier 1 Baseline) | 1.0000 | 1.0000 | 1.0000 | 0.0000 | Seen Attack Partition (Tier 1 Overt Test) |
-
-*Key Insight:* While Random Forest achieves $100\%$ recall on seen Tier 1 attack patterns, its recall collapses to $48.3\%$ when tested against unseen attack chains and obfuscations. In contrast, unsupervised Isolation Forest maintains $79.3\%$ recall across unseen tiers without ever requiring attack labels during baseline training.
+- **`REAL_AUDITD`**: Genuine Linux kernel `auditd` captures placed in `data/real/` (with `models/real_auditd_bundle.json` and `evaluation/results/evaluation_summary_real.json`).
+- **`SYNTHETIC`**: Legacy synthetic lab JSON datasets retained in `data/` exclusively for regression testing and architectural verification (`models/synthetic_reference_bundle.json`, `evaluation/results/evaluation_summary_synthetic.json`). Synthetic results are permanently tagged and never presented as real-world evidence.
+- **Ubuntu VM Capture Instructions**: See [`simulators/linux/README_VM_CAPTURE.md`](simulators/linux/README_VM_CAPTURE.md).
 
 ---
 
-## 5. Grounding Literature & Citations
+## 4. Documented Scope & Honest Limitations
 
-1. **Ongun et al. (RAID 2021) — *Living-Off-The-Land Command Detection Using Active Learning (LOLAL)* (arXiv:2111.15039)**
-2. **Stamp (2022) — *Living-off-the-Land Abuse Detection Using NLP and Supervised Learning* (arXiv:2208.12836)**
-3. **Springer (2026) — *Supervised Learning Algorithm Used for LOLBins Detection in Linux Machines***
-4. **Ding, Zhang, Yu, Liu (IEEE CCIS 2023) — *LOLWTC: A Deep Learning Approach for Detecting Living Off the Land Attacks***
-5. **Barr-Smith et al. (IEEE S&P 2021) — *Survivalism: Systematic Analysis of Windows Malware Living-off-the-Land***
-6. **Liu, Ting, Zhou (IEEE ICDM 2008) — *Isolation Forest***
-7. **Systematic Literature Review (2026) — *Isolation Forest Based Anomaly Detection: A Systematic Literature Review* (arXiv:2501.17787)**
-8. **Ali & Kostakos (2023) — *HuntGPT: Integrating ML-Based Anomaly Detection and Explainable AI with LLMs* (arXiv:2309.16021)**
-9. **Houssel, Singh, Layeghy, Portmann (2024) — *Towards Explainable Network Intrusion Detection Using LLMs* (arXiv:2408.04342)**
-10. **Ferrag et al. (IEEE Access 2024) — *Revolutionizing Cyber Threat Detection with LLMs: A Privacy-Preserving Lightweight Model for IoT/IIoT***
-
----
-
-## 6. Strict Safety & Ethical Invariants
-* The scripts located in `simulators/` (`benign_baseline.sh`, `privesc_gtfobins_attacks.sh`, `benign_baseline.ps1`, `privesc_lolbins_attacks.ps1`) are strictly inert reference artifacts for isolated testbed VMs.
-* **NEVER execute attack simulation scripts directly on host operating systems.**
+- **Scope**: Linux-only, batch/offline end-to-end completion. Live streaming kernel hooks and new Windows/Sysmon development are out of scope.
+- **Known Boundaries**: Low-signal reconnaissance-only chains (`whoami`, `id`, `hostname`, `uname`, `groups`, `ls`, `pwd`) lack privilege transitions and suspicious tokens and represent an expected SLR (2026) boundary of unsupervised Isolation Forest. The prior real-VM `awk 'BEGIN {system(...)}'` miss is investigated via generalizable `inline_subshell_exec_density` cues and evaluated honestly without artificial score overrides.
