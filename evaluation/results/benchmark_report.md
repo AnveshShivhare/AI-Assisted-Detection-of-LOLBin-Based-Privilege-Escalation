@@ -20,7 +20,7 @@
 | N = 4         |      0.9772 |   0.9347 |     0.9555 | 0.0311 |             0.127 | Extended chain context; slightly higher inertia    |
 | N = 5         |      0.9758 |   0.9333 |     0.9541 | 0.0331 |             0.12  | Deep multi-step context; maximal memory footprint  |
 
-## 2. Experiment 2: Performance Across Attack Complexity Tiers (SLR 2026)
+## 2. Experiment 2: Performance Across Attack Complexity Tiers (Shoeb et al., 2026)
 
 | Attack Evaluation Tier                                    |   Attack Events |   Benign Test (Fold) |   Precision |   Recall |   F1-Score |   Tier FPR | _raw                                                                                                                                                           |
 |:----------------------------------------------------------|----------------:|---------------------:|------------:|---------:|-----------:|-----------:|:---------------------------------------------------------------------------------------------------------------------------------------------------------------|

@@ -473,7 +473,7 @@ export const AcademicBenchmarksView: React.FC<AcademicBenchmarksViewProps> = ({
               {activeReport?.honest_limitations?.recon_stress_summary && (
                 <div className="kestrel-inset space-y-1.5 rounded-xl p-4 text-xs text-slate-300">
                   <p className="font-semibold text-slate-100">
-                    Low-Signal Reconnaissance Stress Test (SLR 2026 Boundary)
+                    Low-Signal Reconnaissance Stress Test (Shoeb et al., 2026 Boundary)
                   </p>
                   <p className="font-mono tabular-nums text-teal-300">
                     Flagged: {activeReport.honest_limitations.recon_stress_summary.flagged} /{' '}

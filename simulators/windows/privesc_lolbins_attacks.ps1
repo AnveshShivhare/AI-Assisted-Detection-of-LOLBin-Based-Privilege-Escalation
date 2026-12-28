@@ -75,7 +75,7 @@ cmd.exe /c icacls.exe "$TempDir" /grant Everyone:F 2>$null
 cmd.exe /c sc.exe qc LanmanServer 2>$null
 
 # ------------------------------------------------------------------------------
-# TIER 3: OBFUSCATED & STEALTHY LOLBINS (SLR 2026 Anomaly Degradation Test)
+# TIER 3: OBFUSCATED & STEALTHY LOLBINS (Shoeb et al., 2026 Anomaly Degradation Test)
 # ------------------------------------------------------------------------------
 Write-Host "[*] Executing Tier 3: Obfuscated LOLBin Invocations..."
 

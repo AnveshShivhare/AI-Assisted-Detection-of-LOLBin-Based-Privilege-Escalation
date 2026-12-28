@@ -1,5 +1,8 @@
 {
   "name": "AI-EDR Threat Hunting Console",
   "description": "AI-Assisted Privilege Escalation & Living-off-the-Land (LOLBin) Attempt Detection console combining unsupervised Isolation Forest anomaly detection, sliding command sequence windows, and zero-shot MITRE ATT&CK attribution.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

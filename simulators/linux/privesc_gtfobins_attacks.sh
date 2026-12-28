@@ -128,7 +128,7 @@ run_tier3() {
 }
 
 run_recon() {
-  echo "[*] Executing Low-Signal Reconnaissance Stress Test (SLR 2026 Boundary)..."
+  echo "[*] Executing Low-Signal Reconnaissance Stress Test (Shoeb et al., 2026 Boundary)..."
   whoami
   id
   hostname

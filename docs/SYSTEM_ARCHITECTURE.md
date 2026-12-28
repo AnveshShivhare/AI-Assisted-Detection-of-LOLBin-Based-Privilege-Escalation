@@ -60,7 +60,7 @@ The system exposes two synchronized interfaces—a **Batch CLI Pipeline** (`cli/
 1. **Zero Refitting at Inference**: `loadFrozenBundle()` verifies the bundle's SHA-256 integrity digest and locks both `TelemetryFeatureExtractor` and `AnomalyDetector` (`isFrozen = true`). Any call to `fit()` or `fitUnsupervised()` throws immediately.
 2. **Zero Ground-Truth Label Leakage**: `stripGroundTruthForInference()` clears labels before scoring, and `buildAnomalyPayload()` emits strictly observable execution fields + Z-score deviations + prior session commands. `cli:evaluate` audits every sampled payload for forbidden keys (`label`, `tier`, `technique`, `mitre_technique_id`, `source_provenance`).
 3. **Permanent Provenance Segregation**: Every bundle, score response, benchmark JSON, and Markdown report carries `REAL_AUDITD` or `SYNTHETIC`. The web UI renders them in separate tabs and refuses to present synthetic results as real-world evidence.
-4. **Honest Negative Results**: Missed techniques (such as prior real-VM `awk` runs) and low-signal reconnaissance chains (SLR 2026 boundary) are surfaced explicitly without hardcoded score overrides.
+4. **Honest Negative Results**: Missed techniques (such as prior real-VM `awk` runs) and low-signal reconnaissance chains (Shoeb et al., 2026; Trizna et al., 2025 boundary) are surfaced explicitly without hardcoded score overrides.
 
 ---
 

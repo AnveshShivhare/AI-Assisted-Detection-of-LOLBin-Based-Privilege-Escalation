@@ -7,13 +7,15 @@
     "dev": "tsx server.ts",
     "build": "vite build",
     "start": "node server.ts",
-    "lint": "eslint src server.ts cli",
-    "test": "tsx --test src/lib/pipeline/pipeline.test.ts",
-    "cli:train": "tsx cli/train.ts",
-    "cli:predict": "tsx cli/predict.ts",
-    "cli:evaluate": "tsx cli/evaluate.ts"
+    "lint": "eslint src server.ts scripts",
+    "test": "tsx --test src/core/engine.test.ts",
+    "cli:train": "tsx scripts/train.ts",
+    "cli:predict": "tsx scripts/predict.ts",
+    "cli:evaluate": "tsx scripts/evaluate.ts",
+    "cli:replay": "tsx scripts/replay.ts"
   },
   "dependencies": {
+    "@google/genai": "^3.12.0",
     "express": "^4.21.2",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",
