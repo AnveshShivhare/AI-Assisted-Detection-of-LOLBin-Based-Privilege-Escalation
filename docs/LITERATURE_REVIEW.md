@@ -1,119 +1,63 @@
-# LITERATURE REVIEW & THEORETICAL FOUNDATIONS
+# Literature review
 
-**Paper Title:** AI-Assisted Privilege Escalation & Living-off-the-Land (LOLBin) Detection via Endpoint Telemetry and LLM Explainability  
-**Track:** Defensive Endpoint Detection & Response (EDR) / Machine Learning in Cybersecurity  
-**Style:** IEEE / APA Academic Standard  
-**Version:** 2.0.0 (Post-Scientific Audit Verified)  
+Fifteen studies shape this project. Each finding below was checked against the paper. Full references are in the survey's `references.bib`.
 
----
+## The threat
 
-## 1. Introduction & Contextual Pivot
+| Study | What it shows | How this project uses it |
+|:--|:--|:--|
+| **Barr-Smith et al.**, IEEE S&P 2021. Survivalism: Systematic Analysis of Windows Malware Living-Off-The-Land | 9.41% of samples used LotL techniques on average, and 26.26% of APT samples. Ten popular antivirus products shared a detection gap. | Shows the threat is common and that signatures miss it. The study is on Windows; this project tests Linux. |
 
-Modern host-based cyber defense is confronted by an accelerating paradigm shift: the obsolescence of purely file-based malicious artifact detection. As commercial Endpoint Detection and Response (EDR) systems have matured, modern threat actors predominantly employ **Living-off-the-Land (LotL)** techniques, abusing legitimate, pre-installed, digitally signed system binaries (**LOLBins** on Windows and **GTFOBins** on Linux) to execute malicious post-exploitation tasks, evade signature verification, and accomplish **Privilege Escalation (PrivEsc)**.
+## Detecting LotL commands
 
-Recent academic literature at the intersection of Artificial Intelligence and offensive security has concentrated heavily on *offensive automation*—such as LLM-driven privilege escalation agents, payload mutation engines, and automated post-exploitation frameworks (e.g., PentestGPT [Deng et al., 2023], hackingBuddyGPT [Happe & Cito, 2024], and LLM4Pentest [Temnov et al., 2024]). While offensive AI research demonstrates how adversaries can automate the discovery of privilege escalation vectors, it has reached saturation and presents ethical concerns regarding automated exploit generation.
+| Study | What it shows | How this project uses it |
+|:--|:--|:--|
+| **Ongun et al. (LOLAL)**, ACM RAID 2021. Living-Off-The-Land Command Detection Using Active Learning | Average F1 of 96% across attack classes with few labels, by asking an analyst to label the most useful samples. | Supports representing commands as learned vectors. We use TF-IDF with a 5-dimension SVD and no attack labels. |
+| **Stamp**, arXiv 2022 (preprint). Living-off-the-Land Abuse Detection Using Natural Language Processing and Supervised Learning | Points out that on a live stream, even a small false-positive rate floods analysts, because attacks are so rare (Axelsson's base-rate fallacy). | Reason for reporting false alerts per 10,000 commands and precision at 1 attack in 10,000. |
+| **Li et al.**, ACM CCS 2019. Effective and Light-Weight Deobfuscation and Semantic-Aware Attack Detection for PowerShell Scripts | Raised similarity between obfuscated and original scripts from 0.5% to about 80%, in under 0.5 seconds on average. | Shows that obfuscation defeats static matching. auditd undoes part of this for us, because it records arguments after the shell expands them. |
+| **Trizna et al. (QuasarNix)**, ACM TOPS 2025. Robust Large-Scale Detection of Living-Off-the-Land Reverse Shells via Data Synthesis | Detects about 60% of reverse shells at FPR = 10^-6, and studies which shell manipulations survive in auditd records. | Sets the standard for low-FPR reporting. Our hold-out is far too small for 10^-6, and the report says so. |
+| **Zhu et al. (LOTLDetector)**, Cybersecurity 2026. LOTLDetector: Living off the land attacks detection system based on feature fusion | Accuracy of 0.9728 on 27,093 Linux command lines and 0.9598 on 27,448 Windows ones. | Shows that structure adds to text features. We use syntax families and no per-binary rule tags. |
+| **Shoeb et al. (SENTINEL)**, IEEE MILCOM 2026. SENTINEL: A Multi-Pathway Architecture for Detecting Living-Off-the-Land APT Attacks on Windows Command Lines | Models above 98% validation accuracy on imbalanced data caught only 44 to 58% of attacks on balanced adversarial sets. | Reason for Experiment 3: test on tiers never seen in training, and never quote accuracy alone. |
+| **Wang et al. (ProvDetector)**, NDSS 2020. You Are What You Do: Hunting Stealthy Malware via Data Provenance Analysis | Stealthy malware blends into benign processes but still leaves unusual process relationships. | Supports the parent and child rarity features and the session window. |
 
-This research establishes a defensive pivot. Rather than automating exploitation, we address the critical defensive gap: **How can blue teams detect subtle, dual-use living-off-the-land commands and privilege escalation attempts using unsupervised behavioral anomaly detection, and how can zero-shot Large Language Models (LLMs) provide explainable, human-centered technique attribution to accelerate SOC triage?**
+## The anomaly detectors
 
----
+| Study | What it shows | How this project uses it |
+|:--|:--|:--|
+| **Liu, Ting and Zhou**, IEEE ICDM 2008. Isolation Forest | Anomalies are few and different, so random splits isolate them in fewer steps. Also works when training data has no anomalies. | First detector: 150 trees of 256 samples. |
+| **Liu, Ting and Zhou**, ACM TKDD 2012. Isolation-Based Anomaly Detection | Section 5.7 tests training on normal data only. | Basis for calling our setup Semi-Supervised Novelty Detection. |
+| **Hariri et al.**, IEEE TKDE 2021. Extended Isolation Forest | Axis-aligned splits leave artefacts in the score map. Oblique splits remove them. | Second detector, compared with the first at every threshold. |
 
-## 2. Grounding Literature & Citation Taxonomy
+## Explaining alerts safely
 
-The architecture and empirical methodology of this project are systematically anchored in ten peer-reviewed foundational papers and two scope-boundary works, classified into four thematic pillars.
+| Study | What it shows | How this project uses it |
+|:--|:--|:--|
+| **Ali et al. (HuntGPT)**, Telecom 2026. HuntGPT: Integrating Machine Learning-Based Anomaly Detection and Explainable AI with LLMs | Pairs a detector with an LLM that explains its alerts. | Closest precedent for our design. We apply it to Linux commands and treat the telemetry as untrusted. |
+| **Houssel et al.**, IEEE/ACM BDCAT 2024. Towards Explainable Network Intrusion Detection Using Large Language Models | LLMs were unfit as detectors because of precision, hallucination and speed, but useful for explaining. | The LLM never scores anything. Experiment 4 measures its latency and unsupported claims. |
+| **Greshake et al.**, ACM AISec 2023. Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection | Text inside retrieved data can take over an LLM application. | An attacker controls command text, so it is escaped, delimited, checked, and never able to change a score. |
+| **Singh et al.**, IEEE S&P 2026. LLMs in the SOC: An Empirical Study of Human-AI Collaboration in Security Operations Centres | Analysts mostly ask LLMs to interpret low-level telemetry such as commands, and keep decisions for themselves. | Reason for short plain summaries and for advice instead of automatic response. |
 
-```mermaid
-flowchart TD
-    subgraph "Theme A: LOLBin Detection & Command Representation"
-        P1["Ongun et al. (RAID 2021) - LOLAL"]
-        P2["Stamp (2022) - NLP for LOLBins"]
-        P3["Springer (2026) - Command Window vs Isolated"]
-        P4["Ding et al. (IEEE CCIS 2023) - LOLWTC"]
-        P5["Barr-Smith et al. (IEEE S&P 2021) - Survivalism"]
-    end
+## Where this project fits
 
-    subgraph "Theme B: Anomaly Detection Foundation"
-        P6["Liu, Ting, Zhou (IEEE ICDM 2008) - Isolation Forest"]
-        P7["SLR (2026) - Isolation Forest Anomaly Detection"]
-    end
+- **Linux and auditd.** Most of these studies use Windows. Only Trizna et al. and Zhu et al. report Linux results.
+- **No attack labels for training.** The detectors learn from benign activity only. Supervised models appear only as a comparison.
+- **Chains and padding.** Experiment 1 measures whether session context helps, and whether harmless commands placed after an exploit weaken it.
+- **Low false-positive rates on later data.** Thresholds are set on one slice of benign activity and checked on a later one.
+- **Untrusted telemetry.** The LLM explains alerts, but cannot score, close an injected alert as benign, or act.
 
-    subgraph "Theme C: LLM Explainability & SOC Attribution"
-        P8["Ali & Kostakos (2023) - HuntGPT"]
-        P9["Houssel et al. (2024) - XAI with LLMs"]
-        P10["Ferrag et al. (IEEE Access 2024) - LLM Cyber Detection"]
-    end
+## Survey gaps and experiments
 
-    subgraph "Theme D: Scope Boundaries & Prior Work"
-        P11["Rubin et al. (2019) - PowerShell Context Embeddings"]
-        P12["Adversarial ML Literature (2024, 2026)"]
-    end
+The survey behind this project names four open gaps. This table shows what each experiment adds, and what stays open.
 
-    ThemeA --> Pipe["Defensive EDR Architecture"]
-    ThemeB --> Pipe
-    ThemeC --> Pipe
-    ThemeD -.->|Defines Lab Scope| Pipe
-```
+| Gap in the survey | Tested by | What the experiment measures | Still open |
+|:--|:--|:--|:--|
+| **1.** Generalization Under Base-Rate False Positives, Label Diversity, and Drift | Experiments 2 and 3 | False positives on later benign activity at 1%, 0.5% and 0.1% targets, false alerts per 10,000 commands, and precision at 1 attack in 10,000. Supervised models are trained on Tier 1 only and tested on Tiers 2 and 3. | Rates near 10^-6 need millions of commands. Active learning is not tried. |
+| **2.** Command-Line Granularity Versus Provenance Overhead and Cross-OS Semantic Divergence | Experiment 1 | Windows of 1, 3, 4 and 5 commands, by session and by host. This tests how much context a short window adds without building a provenance graph. | No provenance graph is built for comparison, and there is no Windows data. |
+| **3.** Standardized Problem-Space Evaluation Across Telemetry-Surviving Evasion and Isolation Limits | Experiments 1, 2 and 3 | Obfuscated and chained attacks run on a real host and read back from auditd, both forests side by side, and harmless commands added after an exploit. | Padding has no real capture yet. The pilot has 9 scenarios on one host. |
+| **4.** Faithful, Prompt-Injection-Resilient, and Analyst-Validated Host Triage | Experiment 4 | Unsupported claims in explanations, resistance to injected text, latency, and a check that no label reaches the triage step. | No analyst study. Gemini and prompt injection have not been measured on a real capture. |
 
----
+## Citing carefully
 
-## 3. Deep Analysis of Thematic Pillars
-
-### Theme A: Living-off-the-Land (LOLBin) Detection & Command NLP
-1. **Barr-Smith et al. (IEEE S&P 2021) — *Survivalism: Systematic Analysis of Windows Malware Living-off-the-Land*:**
-   * *Contribution:* Conducted an empirical measurement study across thousands of malware samples, establishing that malware relies heavily on a core set of Windows dual-use binaries: `powershell.exe`, `certutil.exe`, `mshta.exe`, `rundll32.exe`, `regsvr32.exe`, `wmic.exe`, `bitsadmin.exe`, and `sc.exe`.
-   * *Influence on this Project:* Justifies our selection of target Windows LOLBins in `simulators/windows/` and the synthetic generator.
-2. **Ongun et al. (RAID 2021) — *Living-Off-The-Land Command Detection Using Active Learning (LOLAL)* (arXiv:2111.15039):**
-   * *Contribution:* Introduced continuous vector representations of command-line tokens combined with ensemble boosting ($0.96$ $F_1$-score), establishing that character dynamics and tokenization effectively capture anomalous binary usage.
-   * *Influence on this Project:* Directly grounds our command-line representation combining character dynamics (Shannon entropy, special character ratio) with a 5-dimensional `TruncatedSVD`-reduced continuous `TfidfVectorizer` embedding matrix fitted on the clean benign baseline.
-3. **Stamp (2022) — *Living-off-the-Land Abuse Detection Using NLP and Supervised Learning* (arXiv:2208.12836):**
-   * *Contribution:* Demonstrated supervised machine learning over one-hot and tokenized command representations. Critically, Stamp highlighted the *severe scarcity of real-world, labeled malicious LOLBin telemetry*, showing that supervised models suffer severe overfitting and false alarms when deployed outside the training distribution.
-   * *Influence on this Project:* Directly justifies our unsupervised anomaly detection approach (training strictly on clean benign baseline) and forms the basis for Experiment 3, where supervised Random Forest and Decision Tree models trained with SMOTE achieve $100\%$ accuracy on seen attacks but collapse to $48.3\%$ and $51.7\%$ recall on unseen chained/obfuscated attacks.
-4. **Springer (2026) — *Supervised Learning Algorithm Used for LOLBins Detection in Linux Machines*:**
-   * *Contribution:* Proved that **evaluating a sliding window of consecutive commands significantly outperforms evaluating isolated, single command lines**. Post-exploitation commands (e.g., `whoami`, `id`) resemble benign activity when viewed in isolation, but reveal malicious intent when evaluated in sequence.
-   * *Influence on this Project:* Forms the theoretical foundation of our sliding window feature extraction module ($N=3, 4, 5$), sequence-aware transition features (`binary_changed`, `token_acceleration`, `entropy_delta`, `priv_escalated_in_window`), and our empirical window ablation study ($N=3$ Recall: $94.6\%$ vs. Isolated Recall: $51.0\%$).
-5. **Ding, Zhang, Yu, Liu (IEEE CCIS 2023) — *LOLWTC: A Deep Learning Approach for Detecting Living Off the Land Attacks*:**
-   * *Contribution:* Introduced sequence modeling for LOLBin attack chains, confirming that chained sequences and parameter obfuscation represent the primary blind spots of shallow linear classifiers.
-
----
-
-## 4. Theme B: Unsupervised Anomaly Detection Foundation
-6. **Liu, Ting, Zhou (IEEE ICDM 2008) — *Isolation Forest*:**
-   * *Foundational Principle:* Unlike density or distance-based anomaly detectors that profile "normality", Isolation Forest exploits two quantitative properties of anomalies: *they are few in number and have attribute values distinct from normal instances*. Random recursive axis-aligned hyperplanes isolate anomalous points with substantially shorter tree path lengths.
-   * *Influence on this Project:* Isolation Forest serves as our core unsupervised detector (`detector.py`), eliminating the operational necessity of collecting labeled malicious traces prior to deployment.
-7. **Systematic Literature Review (2026) — *Isolation Forest Based Anomaly Detection: A Systematic Literature Review* (arXiv:2501.17787):**
-   * *Critical Finding:* Exhaustive review analyzing Isolation Forest deployments across industrial cybersecurity, concluding that while Isolation Forest achieves near-optimal detection on *overt anomalies*, its performance degrades on *stealthy, obfuscated intrusions* where feature values are deliberately masked to match benign distributions.
-   * *Influence on this Project:* Grounds our three-tier experimental design. In our benchmark, Tier 1 overt attacks achieved $1.0000$ recall and $0.9950$ $F_1$, while Tier 3 obfuscated attacks degraded to $0.9000$ recall and $0.9247$ $F_1$, empirically confirming the SLR (2026) degradation hypothesis.
-
----
-
-## 5. Theme C: LLM-Assisted Security Analysis & Explainability
-8. **Ali & Kostakos (2023) — *HuntGPT: Integrating Machine Learning-Based Anomaly Detection and Explainable AI with Large Language Models* (arXiv:2309.16021):**
-   * *Structural Precedent:* Proposed the architectural framework of pairing a statistical/ML anomaly detector with an LLM conversational and explainability layer for SOC analysts.
-   * *Our Differentiator:* While HuntGPT operated predominantly on general network intrusion datasets (KDD/CIC-IDS), our work pioneers host-level PrivEsc and LOLBin behavioral feature matrices with explicit sliding command sequence windows, ancestral process tree depth traversal, and process lineage rarity scoring.
-9. **Houssel, Singh, Layeghy, Portmann (2024) — *Towards Explainable Network Intrusion Detection Using Large Language Models* (arXiv:2408.04342):**
-   * *Methodological Rigor:* Established evaluation protocols for validating that LLM explanations are grounded strictly in empirical feature data rather than synthetic hallucinations.
-   * *Influence on this Project:* Governs the zero-shot system prompt in `llm_explainer.py`, restricting the LLM to feature z-scores and command lines without allowing ungrounded external assumptions.
-10. **Ferrag et al. (IEEE Access 2024) — *Revolutionizing Cyber Threat Detection with LLMs: A Privacy-Preserving BERT-Based Lightweight Model for IoT/IIoT*:**
-    * *Contribution:* Examined the tradeoff between massive general-purpose commercial LLMs and compact, fine-tuned on-premise language models. Cited to support our dual-mode implementation (live API vs. offline deterministic reasoning engine).
-
----
-
-## 6. Theme D: Scope-Boundary Literature & Contrast
-* **PowerShell Contextual Modeling:** Rubin, Kels, Hendler (2019) (*Detecting Malicious PowerShell Scripts Using Contextual Embeddings*, arXiv:1905.09538) established Word2Vec-style embeddings for script-block logs. We expand beyond PowerShell to encompass dual-OS Linux GTFOBins and Windows native executables.
-* **Adversarial Machine Learning Exclusions:** Works such as Demontis et al. (arXiv:2408.16025) and subsequent evasion literature (arXiv:2604.20495) investigate mathematical gradient perturbations against ML detectors. These are explicitly **out of scope**; our lab boundary assumes non-adversarial ML evasion, evaluating real-world human/script obfuscation (Base64, backticks, IFS) rather than gradient-crafted adversarial feature perturbations.
-
----
-
-## 7. Synthesis & Comparative Literature Matrix
-
-| Literature Citation | Domain / Focus | Key Finding / Methodology | Role in Current Project |
-| :--- | :--- | :--- | :--- |
-| **Ongun et al. (RAID 2021)** | Command LOLBin NLP | Continuous token embeddings ($F_1 = 0.96$) | TF-IDF + TruncatedSVD (5 components) command embeddings |
-| **Stamp (2022)** | LOLBin Supervised ML | Scarcity of labeled malicious traces causes overfitting | Supervised comparator baseline with SMOTE in Exp 3 |
-| **Springer (2026)** | Linux GTFOBins ML | Command window sequences outperform isolated lines | Sliding window feature extraction & sequence transitions |
-| **Ding et al. (2023)** | Deep Learning LOLBins | Sequence chaining and multi-stage attack detection | Attack Tier 2 design (multi-step sequences) |
-| **Barr-Smith et al. (2021)** | Windows Malware LotL | Prevalence study of 8–10 core LOLBins | Selection of target binaries in Windows VM |
-| **Liu et al. (ICDM 2008)** | Anomaly Detection | Isolation Forest algorithm ("few & different") | Core unsupervised anomaly engine |
-| **SLR (2026)** | Isolation Forest Review | High overt accuracy; degradation on obfuscation | Grounding for Tier 1 vs Tier 3 evaluation |
-| **Ali & Kostakos (2023)** | HuntGPT / XAI | Pairing anomaly detector with LLM explanation | Core architectural template |
-| **Houssel et al. (2024)** | LLM Intrusion XAI | Hallucination mitigation in security explanations | Zero-shot prompt constraint design |
-| **Ferrag et al. (2024)** | Lightweight LLMs | General-purpose vs lightweight local models | Offline deterministic fallback architecture |
+- Stamp (2022) is a preprint. Cite it for false-positive flooding on live streams. The drop on unseen attacks is SENTINEL's finding.
+- Trizna et al. and this project measure different things. Their 60% at 10^-6 is for reverse shells at enterprise scale, so do not compare the figures directly.
+- Call our training **Semi-Supervised Novelty Detection**. It uses benign data only, so it is not unsupervised outlier detection.

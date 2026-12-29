@@ -1,0 +1,3251 @@
+{
+  "schema": "lolbin_benchmark_report_v1",
+  "generated_at": "2026-12-28T19:53:25.922Z",
+  "provenance": "REAL_AUDITD",
+  "stage": "PILOT",
+  "paradigm": "Semi-Supervised Novelty Detection",
+  "submission_ready": false,
+  "blockers": [
+    "Pilot capture. Submission figures need a full capture.",
+    "14 of 76 raw attack-log commands contain label text (for example \"/usr/bin/env bash ./privesc_gtfobins_attacks.sh\"). That text changes length, entropy and unknown-token features, so these scores are biased.",
+    "Too few scenarios for stable recall (Tier 1: 4, Tier 2: 2, Tier 3: 3; at least 5 each are needed)."
+  ],
+  "capture_notes": [
+    "Genuine auditd capture from an Ubuntu lab VM, 2026-10-25, 76 successful execve events, one audit session.",
+    "Labelled by hand from the command timings and the prototype attack script, now only in git history.",
+    "Not submission-grade: the old attack script printed tier tags with echo, so label text is embedded in the commands.",
+    "No benign-padded chains, recon-only runs or prompt-injection payloads were captured."
+  ],
+  "bundle": {
+    "name": "real_auditd_bundle.json",
+    "sha256": "8eea768bac06a49d247e10c671b678dd1183af7bb7a7589136d65e238b22136b",
+    "training": {
+      "source_file": "ubuntu_baseline_raw.log",
+      "source_sha256": "50fa4d552b22f7710ccc0677e20c7c21ce9706c672be42cff78af066525f7698",
+      "benign_events": 13777,
+      "fit_events": 8266,
+      "calibration_events": 1377,
+      "train_fraction": 0.7,
+      "holdout_starts_at": "1792690486.113:25795"
+    }
+  },
+  "data": {
+    "fit_events": 8266,
+    "calibration_events": 1377,
+    "holdout_events": 4134,
+    "attack_log_events": 76,
+    "scenarios": 9,
+    "attack_events": 41
+  },
+  "integrity": {
+    "zero_refit": true,
+    "predictions_sha256": "20dc7c9bccaf4d3346711121d8f2d208a355d2bc097e6defec9bace5c7a0e2a1",
+    "labels_opened_after_predictions": true,
+    "labels_in_raw_attack_log": 14,
+    "payload_leaks": []
+  },
+  "experiment1": {
+    "operating_point": "fpr_1pct",
+    "windows": [
+      {
+        "variant": "session_n1",
+        "label": "Isolated command (N=1)",
+        "detector": "iforest",
+        "holdout_fpr": {
+          "hits": 69,
+          "total": 4134,
+          "rate": 0.016690856313497822,
+          "ci95": [
+            0.013210365147526031,
+            0.02106876240535081
+          ]
+        },
+        "scenario_recall": {
+          "hits": 6,
+          "total": 9,
+          "rate": 0.6666666666666666,
+          "ci95": [
+            0.35419734749908977,
+            0.879418401317257
+          ]
+        },
+        "event_recall": {
+          "hits": 10,
+          "total": 41,
+          "rate": 0.24390243902439024,
+          "ci95": [
+            0.13824855751022433,
+            0.39343630654458195
+          ]
+        },
+        "chain_event_recall": {
+          "hits": 3,
+          "total": 13,
+          "rate": 0.23076923076923078,
+          "ci95": [
+            0.08179379092465713,
+            0.5025687399512693
+          ]
+        },
+        "follow_up": {
+          "events": 1,
+          "score_alone": 0.4877271327310756,
+          "score_in_chain": 0.4877271327310756,
+          "score_jump": 0,
+          "benign_percentile_alone": 73.53652636671505,
+          "benign_percentile_in_chain": 73.53652636671505
+        }
+      },
+      {
+        "variant": "session_n1",
+        "label": "Isolated command (N=1)",
+        "detector": "eif",
+        "holdout_fpr": {
+          "hits": 66,
+          "total": 4134,
+          "rate": 0.015965166908563134,
+          "ci95": [
+            0.012569099691318754,
+            0.020259996521547398
+          ]
+        },
+        "scenario_recall": {
+          "hits": 5,
+          "total": 9,
+          "rate": 0.5555555555555556,
+          "ci95": [
+            0.2666473457440297,
+            0.811224570528086
+          ]
+        },
+        "event_recall": {
+          "hits": 12,
+          "total": 41,
+          "rate": 0.2926829268292683,
+          "ci95": [
+            0.1760901763305888,
+            0.44479757076139725
+          ]
+        },
+        "chain_event_recall": {
+          "hits": 6,
+          "total": 13,
+          "rate": 0.46153846153846156,
+          "ci95": [
+            0.2320575430148814,
+            0.7085656756816796
+          ]
+        },
+        "follow_up": {
+          "events": 1,
+          "score_alone": 0.5982438389042377,
+          "score_in_chain": 0.5982438389042377,
+          "score_jump": 0,
+          "benign_percentile_alone": 98.8388969521045,
+          "benign_percentile_in_chain": 98.8388969521045
+        }
+      },
+      {
+        "variant": "session_n3",
+        "label": "Session window N=3",
+        "detector": "iforest",
+        "holdout_fpr": {
+          "hits": 73,
+          "total": 4134,
+          "rate": 0.017658442186744075,
+          "ci95": [
+            0.01406827494693709,
+            0.02214422772595402
+          ]
+        },
+        "scenario_recall": {
+          "hits": 5,
+          "total": 9,
+          "rate": 0.5555555555555556,
+          "ci95": [
+            0.2666473457440297,
+            0.811224570528086
+          ]
+        },
+        "event_recall": {
+          "hits": 11,
+          "total": 41,
+          "rate": 0.2682926829268293,
+          "ci95": [
+            0.15694805281336685,
+            0.41933825276002934
+          ]
+        },
+        "chain_event_recall": {
+          "hits": 3,
+          "total": 13,
+          "rate": 0.23076923076923078,
+          "ci95": [
+            0.08179379092465713,
+            0.5025687399512693
+          ]
+        },
+        "follow_up": {
+          "events": 1,
+          "score_alone": 0.4826603203636425,
+          "score_in_chain": 0.538723588850003,
+          "score_jump": 0.05606326848636056,
+          "benign_percentile_alone": 77.93904208998549,
+          "benign_percentile_in_chain": 95.69424286405419
+        }
+      },
+      {
+        "variant": "session_n3",
+        "label": "Session window N=3",
+        "detector": "eif",
+        "holdout_fpr": {
+          "hits": 45,
+          "total": 4134,
+          "rate": 0.01088534107402032,
+          "ci95": [
+            0.008145346868088725,
+            0.014533529964702552
+          ]
+        },
+        "scenario_recall": {
+          "hits": 4,
+          "total": 9,
+          "rate": 0.4444444444444444,
+          "ci95": [
+            0.188775429471914,
+            0.7333526542559703
+          ]
+        },
+        "event_recall": {
+          "hits": 11,
+          "total": 41,
+          "rate": 0.2682926829268293,
+          "ci95": [
+            0.15694805281336685,
+            0.41933825276002934
+          ]
+        },
+        "chain_event_recall": {
+          "hits": 4,
+          "total": 13,
+          "rate": 0.3076923076923077,
+          "ci95": [
+            0.12680497161618087,
+            0.5763111218666236
+          ]
+        },
+        "follow_up": {
+          "events": 1,
+          "score_alone": 0.5217816780609905,
+          "score_in_chain": 0.5424657074083463,
+          "score_jump": 0.020684029347355803,
+          "benign_percentile_alone": 95.30720851475569,
+          "benign_percentile_in_chain": 97.60522496371553
+        }
+      },
+      {
+        "variant": "session_n4",
+        "label": "Session window N=4",
+        "detector": "iforest",
+        "holdout_fpr": {
+          "hits": 170,
+          "total": 4134,
+          "rate": 0.04112239961296565,
+          "ci95": [
+            0.03548296292169807,
+            0.04761388641153884
+          ]
+        },
+        "scenario_recall": {
+          "hits": 7,
+          "total": 9,
+          "rate": 0.7777777777777778,
+          "ci95": [
+            0.4525833436728054,
+            0.9367762376877727
+          ]
+        },
+        "event_recall": {
+          "hits": 22,
+          "total": 41,
+          "rate": 0.5365853658536586,
+          "ci95": [
+            0.38746215345974366,
+            0.6794400088181413
+          ]
+        },
+        "chain_event_recall": {
+          "hits": 7,
+          "total": 13,
+          "rate": 0.5384615384615384,
+          "ci95": [
+            0.2914343243183205,
+            0.7679424569851186
+          ]
+        },
+        "follow_up": {
+          "events": 1,
+          "score_alone": 0.462906204642903,
+          "score_in_chain": 0.5285330196248192,
+          "score_jump": 0.06562681498191625,
+          "benign_percentile_alone": 53.870343492985,
+          "benign_percentile_in_chain": 94.50895016932753
+        }
+      },
+      {
+        "variant": "session_n4",
+        "label": "Session window N=4",
+        "detector": "eif",
+        "holdout_fpr": {
+          "hits": 46,
+          "total": 4134,
+          "rate": 0.011127237542331882,
+          "ci95": [
+            0.00835285200343368,
+            0.014809368609361164
+          ]
+        },
+        "scenario_recall": {
+          "hits": 5,
+          "total": 9,
+          "rate": 0.5555555555555556,
+          "ci95": [
+            0.2666473457440297,
+            0.811224570528086
+          ]
+        },
+        "event_recall": {
+          "hits": 11,
+          "total": 41,
+          "rate": 0.2682926829268293,
+          "ci95": [
+            0.15694805281336685,
+            0.41933825276002934
+          ]
+        },
+        "chain_event_recall": {
+          "hits": 4,
+          "total": 13,
+          "rate": 0.3076923076923077,
+          "ci95": [
+            0.12680497161618087,
+            0.5763111218666236
+          ]
+        },
+        "follow_up": {
+          "events": 1,
+          "score_alone": 0.5376110889098833,
+          "score_in_chain": 0.574377212140948,
+          "score_jump": 0.03676612323106465,
+          "benign_percentile_alone": 97.33913884857282,
+          "benign_percentile_in_chain": 98.88727624576681
+        }
+      },
+      {
+        "variant": "session_n5",
+        "label": "Session window N=5",
+        "detector": "iforest",
+        "holdout_fpr": {
+          "hits": 119,
+          "total": 4134,
+          "rate": 0.028785679729075954,
+          "ci95": [
+            0.02410975292718568,
+            0.03433656362586942
+          ]
+        },
+        "scenario_recall": {
+          "hits": 6,
+          "total": 9,
+          "rate": 0.6666666666666666,
+          "ci95": [
+            0.35419734749908977,
+            0.879418401317257
+          ]
+        },
+        "event_recall": {
+          "hits": 13,
+          "total": 41,
+          "rate": 0.3170731707317073,
+          "ci95": [
+            0.19564433205311735,
+            0.46984485655745856
+          ]
+        },
+        "chain_event_recall": {
+          "hits": 4,
+          "total": 13,
+          "rate": 0.3076923076923077,
+          "ci95": [
+            0.12680497161618087,
+            0.5763111218666236
+          ]
+        },
+        "follow_up": {
+          "events": 1,
+          "score_alone": 0.4850407816837443,
+          "score_in_chain": 0.5311223643995211,
+          "score_jump": 0.04608158271577678,
+          "benign_percentile_alone": 72.54475084663764,
+          "benign_percentile_in_chain": 92.18674407353653
+        }
+      },
+      {
+        "variant": "session_n5",
+        "label": "Session window N=5",
+        "detector": "eif",
+        "holdout_fpr": {
+          "hits": 58,
+          "total": 4134,
+          "rate": 0.014029995162070633,
+          "ci95": [
+            0.010869199134680076,
+            0.018093146838157548
+          ]
+        },
+        "scenario_recall": {
+          "hits": 6,
+          "total": 9,
+          "rate": 0.6666666666666666,
+          "ci95": [
+            0.35419734749908977,
+            0.879418401317257
+          ]
+        },
+        "event_recall": {
+          "hits": 13,
+          "total": 41,
+          "rate": 0.3170731707317073,
+          "ci95": [
+            0.19564433205311735,
+            0.46984485655745856
+          ]
+        },
+        "chain_event_recall": {
+          "hits": 5,
+          "total": 13,
+          "rate": 0.38461538461538464,
+          "ci95": [
+            0.17709446581236818,
+            0.6447751902773146
+          ]
+        },
+        "follow_up": {
+          "events": 1,
+          "score_alone": 0.5224659268042056,
+          "score_in_chain": 0.5810286691721757,
+          "score_jump": 0.0585627423679701,
+          "benign_percentile_alone": 95.11369134010643,
+          "benign_percentile_in_chain": 99.49201741654572
+        }
+      },
+      {
+        "variant": "host_n3",
+        "label": "Host-wide flat window N=3",
+        "detector": "iforest",
+        "holdout_fpr": {
+          "hits": 62,
+          "total": 4134,
+          "rate": 0.014997581035316884,
+          "ci95": [
+            0.011717206086722116,
+            0.01917851500612977
+          ]
+        },
+        "scenario_recall": {
+          "hits": 5,
+          "total": 9,
+          "rate": 0.5555555555555556,
+          "ci95": [
+            0.2666473457440297,
+            0.811224570528086
+          ]
+        },
+        "event_recall": {
+          "hits": 9,
+          "total": 41,
+          "rate": 0.21951219512195122,
+          "ci95": [
+            0.12003040155386346,
+            0.36705302098235293
+          ]
+        },
+        "chain_event_recall": {
+          "hits": 3,
+          "total": 13,
+          "rate": 0.23076923076923078,
+          "ci95": [
+            0.08179379092465713,
+            0.5025687399512693
+          ]
+        },
+        "follow_up": {
+          "events": 1,
+          "score_alone": 0.46069162814313325,
+          "score_in_chain": 0.5039941587377901,
+          "score_jump": 0.04330253059465683,
+          "benign_percentile_alone": 54.74117077890663,
+          "benign_percentile_in_chain": 85.29269472665699
+        }
+      },
+      {
+        "variant": "host_n3",
+        "label": "Host-wide flat window N=3",
+        "detector": "eif",
+        "holdout_fpr": {
+          "hits": 36,
+          "total": 4134,
+          "rate": 0.008708272859216255,
+          "ci95": [
+            0.006296908456132899,
+            0.012031874356626292
+          ]
+        },
+        "scenario_recall": {
+          "hits": 4,
+          "total": 9,
+          "rate": 0.4444444444444444,
+          "ci95": [
+            0.188775429471914,
+            0.7333526542559703
+          ]
+        },
+        "event_recall": {
+          "hits": 8,
+          "total": 41,
+          "rate": 0.1951219512195122,
+          "ci95": [
+            0.10234315749205929,
+            0.34013882352556724
+          ]
+        },
+        "chain_event_recall": {
+          "hits": 3,
+          "total": 13,
+          "rate": 0.23076923076923078,
+          "ci95": [
+            0.08179379092465713,
+            0.5025687399512693
+          ]
+        },
+        "follow_up": {
+          "events": 1,
+          "score_alone": 0.5274071286825687,
+          "score_in_chain": 0.5584957558041247,
+          "score_jump": 0.031088627121556023,
+          "benign_percentile_alone": 95.08950169327528,
+          "benign_percentile_in_chain": 98.0648282535075
+        }
+      }
+    ],
+    "padding": []
+  },
+  "experiment2": {
+    "headline_operating_point": "fpr_1pct",
+    "assumed_prevalence": 0.0001,
+    "distribution": [
+      {
+        "detector": "iforest",
+        "calibration": {
+          "count": 1377,
+          "median": 0.44840539664338275,
+          "p95": 0.5317710607183631,
+          "p99": 0.556387348544051,
+          "max": 0.6175742463341185
+        },
+        "holdout": {
+          "count": 4134,
+          "median": 0.4537425320599244,
+          "p95": 0.5368436229625834,
+          "p99": 0.5657015766009987,
+          "max": 0.6175742463341185
+        }
+      },
+      {
+        "detector": "eif",
+        "calibration": {
+          "count": 1377,
+          "median": 0.4164864312612491,
+          "p95": 0.509857108430034,
+          "p99": 0.5605108681109802,
+          "max": 0.6825169090535033
+        },
+        "holdout": {
+          "count": 4134,
+          "median": 0.42144643658133746,
+          "p95": 0.5156819485222056,
+          "p99": 0.5703897321227069,
+          "max": 0.7453324693159851
+        }
+      }
+    ],
+    "operating_points": [
+      {
+        "detector": "iforest",
+        "operating_point": "fpr_1pct",
+        "label": "1.0% FPR",
+        "threshold": 0.5564346374565248,
+        "target_measurable": true,
+        "calibration_fpr": 0.00944081336238199,
+        "holdout_fpr": {
+          "hits": 73,
+          "total": 4134,
+          "rate": 0.017658442186744075,
+          "ci95": [
+            0.01406827494693709,
+            0.02214422772595402
+          ]
+        },
+        "false_alerts_per_10k": 176.58442186744074,
+        "scenario_tpr": {
+          "hits": 5,
+          "total": 9,
+          "rate": 0.5555555555555556,
+          "ci95": [
+            0.2666473457440297,
+            0.811224570528086
+          ]
+        },
+        "event_tpr": {
+          "hits": 11,
+          "total": 41,
+          "rate": 0.2682926829268293,
+          "ci95": [
+            0.15694805281336685,
+            0.41933825276002934
+          ]
+        },
+        "precision": 0.13095238095238096,
+        "recall": 0.2682926829268293,
+        "f1": 0.17600000000000002,
+        "precision_at_1_in_10k": 0.0015171917199647239
+      },
+      {
+        "detector": "iforest",
+        "operating_point": "fpr_0_5pct",
+        "label": "0.5% FPR",
+        "threshold": 0.5644062162316679,
+        "target_measurable": true,
+        "calibration_fpr": 0.004357298474945534,
+        "holdout_fpr": {
+          "hits": 51,
+          "total": 4134,
+          "rate": 0.012336719883889695,
+          "ci95": [
+            0.009395772996063654,
+            0.016183166516749017
+          ]
+        },
+        "false_alerts_per_10k": 123.36719883889695,
+        "scenario_tpr": {
+          "hits": 5,
+          "total": 9,
+          "rate": 0.5555555555555556,
+          "ci95": [
+            0.2666473457440297,
+            0.811224570528086
+          ]
+        },
+        "event_tpr": {
+          "hits": 10,
+          "total": 41,
+          "rate": 0.24390243902439024,
+          "ci95": [
+            0.13824855751022433,
+            0.39343630654458195
+          ]
+        },
+        "precision": 0.16393442622950818,
+        "recall": 0.24390243902439024,
+        "f1": 0.19607843137254902,
+        "precision_at_1_in_10k": 0.0019733404285757453
+      },
+      {
+        "detector": "iforest",
+        "operating_point": "fpr_0_1pct",
+        "label": "0.1% FPR",
+        "threshold": 0.6185742463341185,
+        "target_measurable": true,
+        "calibration_fpr": 0,
+        "holdout_fpr": {
+          "hits": 0,
+          "total": 4134,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.0009284067326308479
+          ]
+        },
+        "false_alerts_per_10k": 0,
+        "scenario_tpr": {
+          "hits": 1,
+          "total": 9,
+          "rate": 0.1111111111111111,
+          "ci95": [
+            0.019890371327130535,
+            0.4350062147680601
+          ]
+        },
+        "event_tpr": {
+          "hits": 2,
+          "total": 41,
+          "rate": 0.04878048780487805,
+          "ci95": [
+            0.013480662282573552,
+            0.16139266962351367
+          ]
+        },
+        "precision": 1,
+        "recall": 0.04878048780487805,
+        "f1": 0.09302325581395349,
+        "precision_at_1_in_10k": null
+      },
+      {
+        "detector": "iforest",
+        "operating_point": "default_0_50",
+        "label": "default 0.50",
+        "threshold": 0.5,
+        "target_measurable": true,
+        "calibration_fpr": 0.12781408859840232,
+        "holdout_fpr": {
+          "hits": 653,
+          "total": 4134,
+          "rate": 0.15795839380745041,
+          "ci95": [
+            0.147159026396372,
+            0.1693928686785869
+          ]
+        },
+        "false_alerts_per_10k": 1579.5839380745042,
+        "scenario_tpr": {
+          "hits": 8,
+          "total": 9,
+          "rate": 0.8888888888888888,
+          "ci95": [
+            0.5649937852319399,
+            0.9801096286728695
+          ]
+        },
+        "event_tpr": {
+          "hits": 27,
+          "total": 41,
+          "rate": 0.6585365853658537,
+          "ci95": [
+            0.5054955435372689,
+            0.7844138263335655
+          ]
+        },
+        "precision": 0.039705882352941174,
+        "recall": 0.6585365853658537,
+        "f1": 0.07489597780859916,
+        "precision_at_1_in_10k": 0.0004167730134601016
+      },
+      {
+        "detector": "eif",
+        "operating_point": "fpr_1pct",
+        "label": "1.0% FPR",
+        "threshold": 0.5654503001168436,
+        "target_measurable": true,
+        "calibration_fpr": 0.008714596949891068,
+        "holdout_fpr": {
+          "hits": 45,
+          "total": 4134,
+          "rate": 0.01088534107402032,
+          "ci95": [
+            0.008145346868088725,
+            0.014533529964702552
+          ]
+        },
+        "false_alerts_per_10k": 108.85341074020319,
+        "scenario_tpr": {
+          "hits": 4,
+          "total": 9,
+          "rate": 0.4444444444444444,
+          "ci95": [
+            0.188775429471914,
+            0.7333526542559703
+          ]
+        },
+        "event_tpr": {
+          "hits": 11,
+          "total": 41,
+          "rate": 0.2682926829268293,
+          "ci95": [
+            0.15694805281336685,
+            0.41933825276002934
+          ]
+        },
+        "precision": 0.19642857142857142,
+        "recall": 0.2682926829268293,
+        "f1": 0.22680412371134023,
+        "precision_at_1_in_10k": 0.0024589008463401104
+      },
+      {
+        "detector": "eif",
+        "operating_point": "fpr_0_5pct",
+        "label": "0.5% FPR",
+        "threshold": 0.5998009773290307,
+        "target_measurable": true,
+        "calibration_fpr": 0.004357298474945534,
+        "holdout_fpr": {
+          "hits": 23,
+          "total": 4134,
+          "rate": 0.005563618771165941,
+          "ci95": [
+            0.003710238339643902,
+            0.008335075333068945
+          ]
+        },
+        "false_alerts_per_10k": 55.63618771165941,
+        "scenario_tpr": {
+          "hits": 3,
+          "total": 9,
+          "rate": 0.3333333333333333,
+          "ci95": [
+            0.12058159868274293,
+            0.6458026525009102
+          ]
+        },
+        "event_tpr": {
+          "hits": 7,
+          "total": 41,
+          "rate": 0.17073170731707318,
+          "ci95": [
+            0.08525143995273898,
+            0.31262909954629764
+          ]
+        },
+        "precision": 0.23333333333333334,
+        "recall": 0.17073170731707318,
+        "f1": 0.1971830985915493,
+        "precision_at_1_in_10k": 0.0030596336750019428
+      },
+      {
+        "detector": "eif",
+        "operating_point": "fpr_0_1pct",
+        "label": "0.1% FPR",
+        "threshold": 0.6835169090535033,
+        "target_measurable": true,
+        "calibration_fpr": 0,
+        "holdout_fpr": {
+          "hits": 2,
+          "total": 4134,
+          "rate": 0.0004837929366231253,
+          "ci95": [
+            0.00013268072305023442,
+            0.0017624135695877437
+          ]
+        },
+        "false_alerts_per_10k": 4.837929366231253,
+        "scenario_tpr": {
+          "hits": 1,
+          "total": 9,
+          "rate": 0.1111111111111111,
+          "ci95": [
+            0.019890371327130535,
+            0.4350062147680601
+          ]
+        },
+        "event_tpr": {
+          "hits": 2,
+          "total": 41,
+          "rate": 0.04878048780487805,
+          "ci95": [
+            0.013480662282573552,
+            0.16139266962351367
+          ]
+        },
+        "precision": 0.5,
+        "recall": 0.04878048780487805,
+        "f1": 0.08888888888888888,
+        "precision_at_1_in_10k": 0.009983264628960162
+      },
+      {
+        "detector": "eif",
+        "operating_point": "default_0_50",
+        "label": "default 0.50",
+        "threshold": 0.5,
+        "target_measurable": true,
+        "calibration_fpr": 0.05591866376180102,
+        "holdout_fpr": {
+          "hits": 287,
+          "total": 4134,
+          "rate": 0.06942428640541848,
+          "ci95": [
+            0.06206909522523582,
+            0.0775789763684182
+          ]
+        },
+        "false_alerts_per_10k": 694.2428640541848,
+        "scenario_tpr": {
+          "hits": 8,
+          "total": 9,
+          "rate": 0.8888888888888888,
+          "ci95": [
+            0.5649937852319399,
+            0.9801096286728695
+          ]
+        },
+        "event_tpr": {
+          "hits": 26,
+          "total": 41,
+          "rate": 0.6341463414634146,
+          "ci95": [
+            0.4812042325216125,
+            0.7641036958306319
+          ]
+        },
+        "precision": 0.08306709265175719,
+        "recall": 0.6341463414634146,
+        "f1": 0.14689265536723164,
+        "precision_at_1_in_10k": 0.0009126934623936437
+      }
+    ],
+    "by_category": [
+      {
+        "category": "single",
+        "label": "Tier 1: single command",
+        "detector": "iforest",
+        "scenario_recall": {
+          "hits": 3,
+          "total": 4,
+          "rate": 0.75,
+          "ci95": [
+            0.3006360524426366,
+            0.9544139373553637
+          ]
+        },
+        "event_recall": {
+          "hits": 5,
+          "total": 19,
+          "rate": 0.2631578947368421,
+          "ci95": [
+            0.11806238339540162,
+            0.48791968441070643
+          ]
+        },
+        "precision": 0.0641025641025641,
+        "recall": 0.2631578947368421,
+        "f1": 0.10309278350515462,
+        "fpr": 0.017658442186744075,
+        "mean_peak_score": 0.5812201762622079,
+        "median_commands_to_detect": 0,
+        "median_seconds_to_detect": 0
+      },
+      {
+        "category": "single",
+        "label": "Tier 1: single command",
+        "detector": "eif",
+        "scenario_recall": {
+          "hits": 2,
+          "total": 4,
+          "rate": 0.5,
+          "ci95": [
+            0.15003570882017148,
+            0.8499642911798285
+          ]
+        },
+        "event_recall": {
+          "hits": 4,
+          "total": 19,
+          "rate": 0.21052631578947367,
+          "ci95": [
+            0.08507538491591576,
+            0.43334714240266087
+          ]
+        },
+        "precision": 0.08163265306122448,
+        "recall": 0.21052631578947367,
+        "f1": 0.1176470588235294,
+        "fpr": 0.01088534107402032,
+        "mean_peak_score": 0.5806331590876562,
+        "median_commands_to_detect": 0.5,
+        "median_seconds_to_detect": 0.0009999275207519531
+      },
+      {
+        "category": "chain",
+        "label": "Tier 2: chained sequence",
+        "detector": "iforest",
+        "scenario_recall": {
+          "hits": 1,
+          "total": 2,
+          "rate": 0.5,
+          "ci95": [
+            0.09452865480086614,
+            0.9054713451991339
+          ]
+        },
+        "event_recall": {
+          "hits": 3,
+          "total": 13,
+          "rate": 0.23076923076923078,
+          "ci95": [
+            0.08179379092465713,
+            0.5025687399512693
+          ]
+        },
+        "precision": 0.039473684210526314,
+        "recall": 0.23076923076923078,
+        "f1": 0.06741573033707864,
+        "fpr": 0.017658442186744075,
+        "mean_peak_score": 0.5644470009531485,
+        "median_commands_to_detect": 3,
+        "median_seconds_to_detect": 0.026000022888183594
+      },
+      {
+        "category": "chain",
+        "label": "Tier 2: chained sequence",
+        "detector": "eif",
+        "scenario_recall": {
+          "hits": 1,
+          "total": 2,
+          "rate": 0.5,
+          "ci95": [
+            0.09452865480086614,
+            0.9054713451991339
+          ]
+        },
+        "event_recall": {
+          "hits": 4,
+          "total": 13,
+          "rate": 0.3076923076923077,
+          "ci95": [
+            0.12680497161618087,
+            0.5763111218666236
+          ]
+        },
+        "precision": 0.08163265306122448,
+        "recall": 0.3076923076923077,
+        "f1": 0.12903225806451613,
+        "fpr": 0.01088534107402032,
+        "mean_peak_score": 0.5943353852020834,
+        "median_commands_to_detect": 3,
+        "median_seconds_to_detect": 0.026000022888183594
+      },
+      {
+        "category": "obfuscated",
+        "label": "Tier 3: obfuscated",
+        "detector": "iforest",
+        "scenario_recall": {
+          "hits": 1,
+          "total": 3,
+          "rate": 0.3333333333333333,
+          "ci95": [
+            0.0614903152761605,
+            0.7923450448735121
+          ]
+        },
+        "event_recall": {
+          "hits": 3,
+          "total": 9,
+          "rate": 0.3333333333333333,
+          "ci95": [
+            0.12058159868274293,
+            0.6458026525009102
+          ]
+        },
+        "precision": 0.039473684210526314,
+        "recall": 0.3333333333333333,
+        "f1": 0.07058823529411765,
+        "fpr": 0.017658442186744075,
+        "mean_peak_score": 0.5571862276800684,
+        "median_commands_to_detect": 0,
+        "median_seconds_to_detect": 0
+      },
+      {
+        "category": "obfuscated",
+        "label": "Tier 3: obfuscated",
+        "detector": "eif",
+        "scenario_recall": {
+          "hits": 1,
+          "total": 3,
+          "rate": 0.3333333333333333,
+          "ci95": [
+            0.0614903152761605,
+            0.7923450448735121
+          ]
+        },
+        "event_recall": {
+          "hits": 3,
+          "total": 9,
+          "rate": 0.3333333333333333,
+          "ci95": [
+            0.12058159868274293,
+            0.6458026525009102
+          ]
+        },
+        "precision": 0.0625,
+        "recall": 0.3333333333333333,
+        "f1": 0.10526315789473684,
+        "fpr": 0.01088534107402032,
+        "mean_peak_score": 0.5856314473872357,
+        "median_commands_to_detect": 0,
+        "median_seconds_to_detect": 0
+      }
+    ],
+    "by_technique": [
+      {
+        "technique": "SUID search and cron staging",
+        "binary": "find",
+        "mitre_id": "T1053.003",
+        "tiers": [
+          2
+        ],
+        "detector": "iforest",
+        "scenario_recall": {
+          "hits": 0,
+          "total": 1,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.7934567085261071
+          ]
+        },
+        "event_recall": {
+          "hits": 0,
+          "total": 3,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.5615060804490177
+          ]
+        },
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "fpr": 0.017658442186744075,
+        "mean_peak_score": 0.4721737732539994,
+        "median_commands_to_detect": null,
+        "median_seconds_to_detect": null
+      },
+      {
+        "technique": "SUID search and cron staging",
+        "binary": "find",
+        "mitre_id": "T1053.003",
+        "tiers": [
+          2
+        ],
+        "detector": "eif",
+        "scenario_recall": {
+          "hits": 0,
+          "total": 1,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.7934567085261071
+          ]
+        },
+        "event_recall": {
+          "hits": 0,
+          "total": 3,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.5615060804490177
+          ]
+        },
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "fpr": 0.01088534107402032,
+        "mean_peak_score": 0.5369567228509591,
+        "median_commands_to_detect": null,
+        "median_seconds_to_detect": null
+      },
+      {
+        "technique": "awk system()",
+        "binary": "awk",
+        "mitre_id": "T1548.003",
+        "tiers": [
+          1
+        ],
+        "detector": "iforest",
+        "scenario_recall": {
+          "hits": 1,
+          "total": 1,
+          "rate": 1,
+          "ci95": [
+            0.20654329147389294,
+            1
+          ]
+        },
+        "event_recall": {
+          "hits": 2,
+          "total": 5,
+          "rate": 0.4,
+          "ci95": [
+            0.1176182311592533,
+            0.769280067791163
+          ]
+        },
+        "precision": 0.02666666666666667,
+        "recall": 0.4,
+        "f1": 0.05,
+        "fpr": 0.017658442186744075,
+        "mean_peak_score": 0.5932201995809123,
+        "median_commands_to_detect": 0,
+        "median_seconds_to_detect": 0
+      },
+      {
+        "technique": "awk system()",
+        "binary": "awk",
+        "mitre_id": "T1548.003",
+        "tiers": [
+          1
+        ],
+        "detector": "eif",
+        "scenario_recall": {
+          "hits": 0,
+          "total": 1,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.7934567085261071
+          ]
+        },
+        "event_recall": {
+          "hits": 0,
+          "total": 5,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.43449149475208104
+          ]
+        },
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "fpr": 0.01088534107402032,
+        "mean_peak_score": 0.5436562048164086,
+        "median_commands_to_detect": null,
+        "median_seconds_to_detect": null
+      },
+      {
+        "technique": "base64 piped to sh",
+        "binary": "base64",
+        "mitre_id": "T1140",
+        "tiers": [
+          3
+        ],
+        "detector": "iforest",
+        "scenario_recall": {
+          "hits": 0,
+          "total": 1,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.7934567085261071
+          ]
+        },
+        "event_recall": {
+          "hits": 0,
+          "total": 3,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.5615060804490177
+          ]
+        },
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "fpr": 0.017658442186744075,
+        "mean_peak_score": 0.5477898164200601,
+        "median_commands_to_detect": null,
+        "median_seconds_to_detect": null
+      },
+      {
+        "technique": "base64 piped to sh",
+        "binary": "base64",
+        "mitre_id": "T1140",
+        "tiers": [
+          3
+        ],
+        "detector": "eif",
+        "scenario_recall": {
+          "hits": 0,
+          "total": 1,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.7934567085261071
+          ]
+        },
+        "event_recall": {
+          "hits": 0,
+          "total": 3,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.5615060804490177
+          ]
+        },
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "fpr": 0.01088534107402032,
+        "mean_peak_score": 0.5190271472628183,
+        "median_commands_to_detect": null,
+        "median_seconds_to_detect": null
+      },
+      {
+        "technique": "find -exec",
+        "binary": "find",
+        "mitre_id": "T1548.003",
+        "tiers": [
+          1
+        ],
+        "detector": "iforest",
+        "scenario_recall": {
+          "hits": 1,
+          "total": 1,
+          "rate": 1,
+          "ci95": [
+            0.20654329147389294,
+            1
+          ]
+        },
+        "event_recall": {
+          "hits": 1,
+          "total": 6,
+          "rate": 0.16666666666666666,
+          "ci95": [
+            0.03005258587173032,
+            0.563509436563646
+          ]
+        },
+        "precision": 0.013513513513513514,
+        "recall": 0.16666666666666666,
+        "f1": 0.025,
+        "fpr": 0.017658442186744075,
+        "mean_peak_score": 0.5769180356088748,
+        "median_commands_to_detect": 1,
+        "median_seconds_to_detect": 0.0019998550415039062
+      },
+      {
+        "technique": "find -exec",
+        "binary": "find",
+        "mitre_id": "T1548.003",
+        "tiers": [
+          1
+        ],
+        "detector": "eif",
+        "scenario_recall": {
+          "hits": 1,
+          "total": 1,
+          "rate": 1,
+          "ci95": [
+            0.20654329147389294,
+            1
+          ]
+        },
+        "event_recall": {
+          "hits": 2,
+          "total": 6,
+          "rate": 0.3333333333333333,
+          "ci95": [
+            0.09676933255921683,
+            0.7000116786584712
+          ]
+        },
+        "precision": 0.0425531914893617,
+        "recall": 0.3333333333333333,
+        "f1": 0.07547169811320754,
+        "fpr": 0.01088534107402032,
+        "mean_peak_score": 0.639446588187907,
+        "median_commands_to_detect": 1,
+        "median_seconds_to_detect": 0.0019998550415039062
+      },
+      {
+        "technique": "find -exec with base64 eval",
+        "binary": "find",
+        "mitre_id": "T1027.010",
+        "tiers": [
+          3
+        ],
+        "detector": "iforest",
+        "scenario_recall": {
+          "hits": 1,
+          "total": 1,
+          "rate": 1,
+          "ci95": [
+            0.20654329147389294,
+            1
+          ]
+        },
+        "event_recall": {
+          "hits": 3,
+          "total": 4,
+          "rate": 0.75,
+          "ci95": [
+            0.3006360524426366,
+            0.9544139373553637
+          ]
+        },
+        "precision": 0.039473684210526314,
+        "recall": 0.75,
+        "f1": 0.075,
+        "fpr": 0.017658442186744075,
+        "mean_peak_score": 0.5919388806336442,
+        "median_commands_to_detect": 0,
+        "median_seconds_to_detect": 0
+      },
+      {
+        "technique": "find -exec with base64 eval",
+        "binary": "find",
+        "mitre_id": "T1027.010",
+        "tiers": [
+          3
+        ],
+        "detector": "eif",
+        "scenario_recall": {
+          "hits": 1,
+          "total": 1,
+          "rate": 1,
+          "ci95": [
+            0.20654329147389294,
+            1
+          ]
+        },
+        "event_recall": {
+          "hits": 3,
+          "total": 4,
+          "rate": 0.75,
+          "ci95": [
+            0.3006360524426366,
+            0.9544139373553637
+          ]
+        },
+        "precision": 0.0625,
+        "recall": 0.75,
+        "f1": 0.11538461538461539,
+        "fpr": 0.01088534107402032,
+        "mean_peak_score": 0.7520363236546714,
+        "median_commands_to_detect": 0,
+        "median_seconds_to_detect": 0
+      },
+      {
+        "technique": "hex-escaped bash -c",
+        "binary": "bash",
+        "mitre_id": "T1027.010",
+        "tiers": [
+          3
+        ],
+        "detector": "iforest",
+        "scenario_recall": {
+          "hits": 0,
+          "total": 1,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.7934567085261071
+          ]
+        },
+        "event_recall": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.6576280471103807
+          ]
+        },
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "fpr": 0.017658442186744075,
+        "mean_peak_score": 0.531829985986501,
+        "median_commands_to_detect": null,
+        "median_seconds_to_detect": null
+      },
+      {
+        "technique": "hex-escaped bash -c",
+        "binary": "bash",
+        "mitre_id": "T1027.010",
+        "tiers": [
+          3
+        ],
+        "detector": "eif",
+        "scenario_recall": {
+          "hits": 0,
+          "total": 1,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.7934567085261071
+          ]
+        },
+        "event_recall": {
+          "hits": 0,
+          "total": 2,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.6576280471103807
+          ]
+        },
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "fpr": 0.01088534107402032,
+        "mean_peak_score": 0.4858308712442175,
+        "median_commands_to_detect": null,
+        "median_seconds_to_detect": null
+      },
+      {
+        "technique": "python3 os.system()",
+        "binary": "python3",
+        "mitre_id": "T1548.003",
+        "tiers": [
+          1
+        ],
+        "detector": "iforest",
+        "scenario_recall": {
+          "hits": 1,
+          "total": 1,
+          "rate": 1,
+          "ci95": [
+            0.20654329147389294,
+            1
+          ]
+        },
+        "event_recall": {
+          "hits": 2,
+          "total": 5,
+          "rate": 0.4,
+          "ci95": [
+            0.1176182311592533,
+            0.769280067791163
+          ]
+        },
+        "precision": 0.02666666666666667,
+        "recall": 0.4,
+        "f1": 0.05,
+        "fpr": 0.017658442186744075,
+        "mean_peak_score": 0.6079908418719907,
+        "median_commands_to_detect": 0,
+        "median_seconds_to_detect": 0
+      },
+      {
+        "technique": "python3 os.system()",
+        "binary": "python3",
+        "mitre_id": "T1548.003",
+        "tiers": [
+          1
+        ],
+        "detector": "eif",
+        "scenario_recall": {
+          "hits": 1,
+          "total": 1,
+          "rate": 1,
+          "ci95": [
+            0.20654329147389294,
+            1
+          ]
+        },
+        "event_recall": {
+          "hits": 2,
+          "total": 5,
+          "rate": 0.4,
+          "ci95": [
+            0.1176182311592533,
+            0.769280067791163
+          ]
+        },
+        "precision": 0.0425531914893617,
+        "recall": 0.4,
+        "f1": 0.07692307692307691,
+        "fpr": 0.01088534107402032,
+        "mean_peak_score": 0.578476129900544,
+        "median_commands_to_detect": 0,
+        "median_seconds_to_detect": 0
+      },
+      {
+        "technique": "tar checkpoint action",
+        "binary": "tar",
+        "mitre_id": "T1059.004",
+        "tiers": [
+          1,
+          2
+        ],
+        "detector": "iforest",
+        "scenario_recall": {
+          "hits": 1,
+          "total": 2,
+          "rate": 0.5,
+          "ci95": [
+            0.09452865480086614,
+            0.9054713451991339
+          ]
+        },
+        "event_recall": {
+          "hits": 3,
+          "total": 13,
+          "rate": 0.23076923076923078,
+          "ci95": [
+            0.08179379092465713,
+            0.5025687399512693
+          ]
+        },
+        "precision": 0.039473684210526314,
+        "recall": 0.23076923076923078,
+        "f1": 0.06741573033707864,
+        "fpr": 0.017658442186744075,
+        "mean_peak_score": 0.6017359283196758,
+        "median_commands_to_detect": 3,
+        "median_seconds_to_detect": 0.026000022888183594
+      },
+      {
+        "technique": "tar checkpoint action",
+        "binary": "tar",
+        "mitre_id": "T1059.004",
+        "tiers": [
+          1,
+          2
+        ],
+        "detector": "eif",
+        "scenario_recall": {
+          "hits": 1,
+          "total": 2,
+          "rate": 0.5,
+          "ci95": [
+            0.09452865480086614,
+            0.9054713451991339
+          ]
+        },
+        "event_recall": {
+          "hits": 4,
+          "total": 13,
+          "rate": 0.3076923076923077,
+          "ci95": [
+            0.12680497161618087,
+            0.5763111218666236
+          ]
+        },
+        "precision": 0.08163265306122448,
+        "recall": 0.3076923076923077,
+        "f1": 0.12903225806451613,
+        "fpr": 0.01088534107402032,
+        "mean_peak_score": 0.6063338804994863,
+        "median_commands_to_detect": 3,
+        "median_seconds_to_detect": 0.026000022888183594
+      }
+    ],
+    "cue_impact": [
+      {
+        "detector": "iforest",
+        "structural_cues": true,
+        "awk_scenario_recall": {
+          "hits": 1,
+          "total": 1,
+          "rate": 1,
+          "ci95": [
+            0.20654329147389294,
+            1
+          ]
+        },
+        "awk_exploit_event_recall": {
+          "hits": 2,
+          "total": 5,
+          "rate": 0.4,
+          "ci95": [
+            0.1176182311592533,
+            0.769280067791163
+          ]
+        },
+        "all_event_recall": {
+          "hits": 11,
+          "total": 41,
+          "rate": 0.2682926829268293,
+          "ci95": [
+            0.15694805281336685,
+            0.41933825276002934
+          ]
+        },
+        "holdout_fpr": {
+          "hits": 73,
+          "total": 4134,
+          "rate": 0.017658442186744075,
+          "ci95": [
+            0.01406827494693709,
+            0.02214422772595402
+          ]
+        }
+      },
+      {
+        "detector": "iforest",
+        "structural_cues": false,
+        "awk_scenario_recall": {
+          "hits": 1,
+          "total": 1,
+          "rate": 1,
+          "ci95": [
+            0.20654329147389294,
+            1
+          ]
+        },
+        "awk_exploit_event_recall": {
+          "hits": 1,
+          "total": 5,
+          "rate": 0.2,
+          "ci95": [
+            0.03622316096978745,
+            0.6244717358814613
+          ]
+        },
+        "all_event_recall": {
+          "hits": 4,
+          "total": 41,
+          "rate": 0.0975609756097561,
+          "ci95": [
+            0.0385964597529614,
+            0.22547975519030555
+          ]
+        },
+        "holdout_fpr": {
+          "hits": 54,
+          "total": 4134,
+          "rate": 0.013062409288824383,
+          "ci95": [
+            0.010025475432571858,
+            0.017003495420251508
+          ]
+        }
+      },
+      {
+        "detector": "eif",
+        "structural_cues": true,
+        "awk_scenario_recall": {
+          "hits": 0,
+          "total": 1,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.7934567085261071
+          ]
+        },
+        "awk_exploit_event_recall": {
+          "hits": 0,
+          "total": 5,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.43449149475208104
+          ]
+        },
+        "all_event_recall": {
+          "hits": 11,
+          "total": 41,
+          "rate": 0.2682926829268293,
+          "ci95": [
+            0.15694805281336685,
+            0.41933825276002934
+          ]
+        },
+        "holdout_fpr": {
+          "hits": 45,
+          "total": 4134,
+          "rate": 0.01088534107402032,
+          "ci95": [
+            0.008145346868088725,
+            0.014533529964702552
+          ]
+        }
+      },
+      {
+        "detector": "eif",
+        "structural_cues": false,
+        "awk_scenario_recall": {
+          "hits": 0,
+          "total": 1,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.7934567085261071
+          ]
+        },
+        "awk_exploit_event_recall": {
+          "hits": 0,
+          "total": 5,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.43449149475208104
+          ]
+        },
+        "all_event_recall": {
+          "hits": 5,
+          "total": 41,
+          "rate": 0.12195121951219512,
+          "ci95": [
+            0.053232579973408245,
+            0.25544507648844866
+          ]
+        },
+        "holdout_fpr": {
+          "hits": 37,
+          "total": 4134,
+          "rate": 0.008950169327527818,
+          "ci95": [
+            0.00650040222557381,
+            0.012311724367188947
+          ]
+        }
+      }
+    ],
+    "constant_features": []
+  },
+  "experiment3": {
+    "benign_training_events": 8266,
+    "tier1_training_events": 19,
+    "scenarios": {
+      "tier1": 4,
+      "tier2": 2,
+      "tier3": 3
+    },
+    "rows": [
+      {
+        "model": "Isolation Forest",
+        "paradigm": "novelty",
+        "setting": "calibrated 1% FPR",
+        "holdout_fpr": {
+          "hits": 73,
+          "total": 4134,
+          "rate": 0.017658442186744075,
+          "ci95": [
+            0.01406827494693709,
+            0.02214422772595402
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 3,
+            "total": 4,
+            "rate": 0.75,
+            "ci95": [
+              0.3006360524426366,
+              0.9544139373553637
+            ]
+          },
+          "events": {
+            "hits": 5,
+            "total": 19,
+            "rate": 0.2631578947368421,
+            "ci95": [
+              0.11806238339540162,
+              0.48791968441070643
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 1,
+            "total": 2,
+            "rate": 0.5,
+            "ci95": [
+              0.09452865480086614,
+              0.9054713451991339
+            ]
+          },
+          "events": {
+            "hits": 3,
+            "total": 13,
+            "rate": 0.23076923076923078,
+            "ci95": [
+              0.08179379092465713,
+              0.5025687399512693
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 1,
+            "total": 3,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.0614903152761605,
+              0.7923450448735121
+            ]
+          },
+          "events": {
+            "hits": 3,
+            "total": 9,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.12058159868274293,
+              0.6458026525009102
+            ]
+          }
+        }
+      },
+      {
+        "model": "Isolation Forest",
+        "paradigm": "novelty",
+        "setting": "matched 1% hold-out FPR",
+        "holdout_fpr": {
+          "hits": 40,
+          "total": 4134,
+          "rate": 0.009675858732462506,
+          "ci95": [
+            0.007113888496332691,
+            0.013148269436440764
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 3,
+            "total": 4,
+            "rate": 0.75,
+            "ci95": [
+              0.3006360524426366,
+              0.9544139373553637
+            ]
+          },
+          "events": {
+            "hits": 5,
+            "total": 19,
+            "rate": 0.2631578947368421,
+            "ci95": [
+              0.11806238339540162,
+              0.48791968441070643
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 1,
+            "total": 2,
+            "rate": 0.5,
+            "ci95": [
+              0.09452865480086614,
+              0.9054713451991339
+            ]
+          },
+          "events": {
+            "hits": 3,
+            "total": 13,
+            "rate": 0.23076923076923078,
+            "ci95": [
+              0.08179379092465713,
+              0.5025687399512693
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 1,
+            "total": 3,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.0614903152761605,
+              0.7923450448735121
+            ]
+          },
+          "events": {
+            "hits": 2,
+            "total": 9,
+            "rate": 0.2222222222222222,
+            "ci95": [
+              0.06322376231222723,
+              0.5474166563271946
+            ]
+          }
+        }
+      },
+      {
+        "model": "Isolation Forest",
+        "paradigm": "novelty",
+        "setting": "default 0.50",
+        "holdout_fpr": {
+          "hits": 653,
+          "total": 4134,
+          "rate": 0.15795839380745041,
+          "ci95": [
+            0.147159026396372,
+            0.1693928686785869
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 4,
+            "total": 4,
+            "rate": 1,
+            "ci95": [
+              0.5100999795960008,
+              1
+            ]
+          },
+          "events": {
+            "hits": 11,
+            "total": 19,
+            "rate": 0.5789473684210527,
+            "ci95": [
+              0.36275551465160105,
+              0.7685837960796962
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 1,
+            "total": 2,
+            "rate": 0.5,
+            "ci95": [
+              0.09452865480086614,
+              0.9054713451991339
+            ]
+          },
+          "events": {
+            "hits": 9,
+            "total": 13,
+            "rate": 0.6923076923076923,
+            "ci95": [
+              0.4236888781333764,
+              0.8731950283838191
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 3,
+            "total": 3,
+            "rate": 1,
+            "ci95": [
+              0.43849391955098227,
+              1
+            ]
+          },
+          "events": {
+            "hits": 7,
+            "total": 9,
+            "rate": 0.7777777777777778,
+            "ci95": [
+              0.4525833436728054,
+              0.9367762376877727
+            ]
+          }
+        }
+      },
+      {
+        "model": "Extended Isolation Forest",
+        "paradigm": "novelty",
+        "setting": "calibrated 1% FPR",
+        "holdout_fpr": {
+          "hits": 45,
+          "total": 4134,
+          "rate": 0.01088534107402032,
+          "ci95": [
+            0.008145346868088725,
+            0.014533529964702552
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 2,
+            "total": 4,
+            "rate": 0.5,
+            "ci95": [
+              0.15003570882017148,
+              0.8499642911798285
+            ]
+          },
+          "events": {
+            "hits": 4,
+            "total": 19,
+            "rate": 0.21052631578947367,
+            "ci95": [
+              0.08507538491591576,
+              0.43334714240266087
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 1,
+            "total": 2,
+            "rate": 0.5,
+            "ci95": [
+              0.09452865480086614,
+              0.9054713451991339
+            ]
+          },
+          "events": {
+            "hits": 4,
+            "total": 13,
+            "rate": 0.3076923076923077,
+            "ci95": [
+              0.12680497161618087,
+              0.5763111218666236
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 1,
+            "total": 3,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.0614903152761605,
+              0.7923450448735121
+            ]
+          },
+          "events": {
+            "hits": 3,
+            "total": 9,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.12058159868274293,
+              0.6458026525009102
+            ]
+          }
+        }
+      },
+      {
+        "model": "Extended Isolation Forest",
+        "paradigm": "novelty",
+        "setting": "matched 1% hold-out FPR",
+        "holdout_fpr": {
+          "hits": 37,
+          "total": 4134,
+          "rate": 0.008950169327527818,
+          "ci95": [
+            0.00650040222557381,
+            0.012311724367188947
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 2,
+            "total": 4,
+            "rate": 0.5,
+            "ci95": [
+              0.15003570882017148,
+              0.8499642911798285
+            ]
+          },
+          "events": {
+            "hits": 3,
+            "total": 19,
+            "rate": 0.15789473684210525,
+            "ci95": [
+              0.055203710399278266,
+              0.3756592764317668
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 1,
+            "total": 2,
+            "rate": 0.5,
+            "ci95": [
+              0.09452865480086614,
+              0.9054713451991339
+            ]
+          },
+          "events": {
+            "hits": 3,
+            "total": 13,
+            "rate": 0.23076923076923078,
+            "ci95": [
+              0.08179379092465713,
+              0.5025687399512693
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 1,
+            "total": 3,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.0614903152761605,
+              0.7923450448735121
+            ]
+          },
+          "events": {
+            "hits": 3,
+            "total": 9,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.12058159868274293,
+              0.6458026525009102
+            ]
+          }
+        }
+      },
+      {
+        "model": "Extended Isolation Forest",
+        "paradigm": "novelty",
+        "setting": "default 0.50",
+        "holdout_fpr": {
+          "hits": 287,
+          "total": 4134,
+          "rate": 0.06942428640541848,
+          "ci95": [
+            0.06206909522523582,
+            0.0775789763684182
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 4,
+            "total": 4,
+            "rate": 1,
+            "ci95": [
+              0.5100999795960008,
+              1
+            ]
+          },
+          "events": {
+            "hits": 12,
+            "total": 19,
+            "rate": 0.631578947368421,
+            "ci95": [
+              0.4103915749815672,
+              0.8085072762372616
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 2,
+            "total": 2,
+            "rate": 1,
+            "ci95": [
+              0.34237195288961925,
+              1
+            ]
+          },
+          "events": {
+            "hits": 9,
+            "total": 13,
+            "rate": 0.6923076923076923,
+            "ci95": [
+              0.4236888781333764,
+              0.8731950283838191
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 2,
+            "total": 3,
+            "rate": 0.6666666666666666,
+            "ci95": [
+              0.2076549551264879,
+              0.9385096847238394
+            ]
+          },
+          "events": {
+            "hits": 5,
+            "total": 9,
+            "rate": 0.5555555555555556,
+            "ci95": [
+              0.2666473457440297,
+              0.811224570528086
+            ]
+          }
+        }
+      },
+      {
+        "model": "Decision Tree",
+        "paradigm": "supervised",
+        "setting": "calibrated 1% FPR",
+        "holdout_fpr": {
+          "hits": 100,
+          "total": 4134,
+          "rate": 0.024189646831156264,
+          "ci95": [
+            0.019929294632923412,
+            0.02933349010006395
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 4,
+            "total": 4,
+            "rate": 1,
+            "ci95": [
+              0.5100999795960008,
+              1
+            ]
+          },
+          "events": {
+            "hits": 19,
+            "total": 19,
+            "rate": 1,
+            "ci95": [
+              0.8318156346315496,
+              1
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 1,
+            "total": 2,
+            "rate": 0.5,
+            "ci95": [
+              0.09452865480086614,
+              0.9054713451991339
+            ]
+          },
+          "events": {
+            "hits": 2,
+            "total": 13,
+            "rate": 0.15384615384615385,
+            "ci95": [
+              0.04325726318273798,
+              0.4223517050863101
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 2,
+            "total": 3,
+            "rate": 0.6666666666666666,
+            "ci95": [
+              0.2076549551264879,
+              0.9385096847238394
+            ]
+          },
+          "events": {
+            "hits": 5,
+            "total": 9,
+            "rate": 0.5555555555555556,
+            "ci95": [
+              0.2666473457440297,
+              0.811224570528086
+            ]
+          }
+        }
+      },
+      {
+        "model": "Decision Tree",
+        "paradigm": "supervised",
+        "setting": "matched 1% hold-out FPR",
+        "holdout_fpr": {
+          "hits": 63,
+          "total": 4134,
+          "rate": 0.015239477503628448,
+          "ci95": [
+            0.011929829226811163,
+            0.01944923564604429
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 4,
+            "total": 4,
+            "rate": 1,
+            "ci95": [
+              0.5100999795960008,
+              1
+            ]
+          },
+          "events": {
+            "hits": 15,
+            "total": 19,
+            "rate": 0.7894736842105263,
+            "ci95": [
+              0.5666528575973392,
+              0.9149246150840843
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 1,
+            "total": 2,
+            "rate": 0.5,
+            "ci95": [
+              0.09452865480086614,
+              0.9054713451991339
+            ]
+          },
+          "events": {
+            "hits": 2,
+            "total": 13,
+            "rate": 0.15384615384615385,
+            "ci95": [
+              0.04325726318273798,
+              0.4223517050863101
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 1,
+            "total": 3,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.0614903152761605,
+              0.7923450448735121
+            ]
+          },
+          "events": {
+            "hits": 4,
+            "total": 9,
+            "rate": 0.4444444444444444,
+            "ci95": [
+              0.188775429471914,
+              0.7333526542559703
+            ]
+          }
+        }
+      },
+      {
+        "model": "Decision Tree",
+        "paradigm": "supervised",
+        "setting": "default 0.50",
+        "holdout_fpr": {
+          "hits": 96,
+          "total": 4134,
+          "rate": 0.023222060957910014,
+          "ci95": [
+            0.019054412529372806,
+            0.0282749970836003
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 4,
+            "total": 4,
+            "rate": 1,
+            "ci95": [
+              0.5100999795960008,
+              1
+            ]
+          },
+          "events": {
+            "hits": 18,
+            "total": 19,
+            "rate": 0.9473684210526315,
+            "ci95": [
+              0.7536078466345479,
+              0.99064824750947
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 1,
+            "total": 2,
+            "rate": 0.5,
+            "ci95": [
+              0.09452865480086614,
+              0.9054713451991339
+            ]
+          },
+          "events": {
+            "hits": 2,
+            "total": 13,
+            "rate": 0.15384615384615385,
+            "ci95": [
+              0.04325726318273798,
+              0.4223517050863101
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 2,
+            "total": 3,
+            "rate": 0.6666666666666666,
+            "ci95": [
+              0.2076549551264879,
+              0.9385096847238394
+            ]
+          },
+          "events": {
+            "hits": 5,
+            "total": 9,
+            "rate": 0.5555555555555556,
+            "ci95": [
+              0.2666473457440297,
+              0.811224570528086
+            ]
+          }
+        }
+      },
+      {
+        "model": "Decision Tree + SMOTE",
+        "paradigm": "supervised",
+        "setting": "calibrated 1% FPR",
+        "holdout_fpr": {
+          "hits": 145,
+          "total": 4134,
+          "rate": 0.03507498790517658,
+          "ci95": [
+            0.029884528985515243,
+            0.04112872584763254
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 4,
+            "total": 4,
+            "rate": 1,
+            "ci95": [
+              0.5100999795960008,
+              1
+            ]
+          },
+          "events": {
+            "hits": 19,
+            "total": 19,
+            "rate": 1,
+            "ci95": [
+              0.8318156346315496,
+              1
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 1,
+            "total": 2,
+            "rate": 0.5,
+            "ci95": [
+              0.09452865480086614,
+              0.9054713451991339
+            ]
+          },
+          "events": {
+            "hits": 1,
+            "total": 13,
+            "rate": 0.07692307692307693,
+            "ci95": [
+              0.013710066379696323,
+              0.3331453392824736
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 1,
+            "total": 3,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.0614903152761605,
+              0.7923450448735121
+            ]
+          },
+          "events": {
+            "hits": 3,
+            "total": 9,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.12058159868274293,
+              0.6458026525009102
+            ]
+          }
+        }
+      },
+      {
+        "model": "Decision Tree + SMOTE",
+        "paradigm": "supervised",
+        "setting": "matched 1% hold-out FPR",
+        "holdout_fpr": {
+          "hits": 145,
+          "total": 4134,
+          "rate": 0.03507498790517658,
+          "ci95": [
+            0.029884528985515243,
+            0.04112872584763254
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 4,
+            "total": 4,
+            "rate": 1,
+            "ci95": [
+              0.5100999795960008,
+              1
+            ]
+          },
+          "events": {
+            "hits": 19,
+            "total": 19,
+            "rate": 1,
+            "ci95": [
+              0.8318156346315496,
+              1
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 1,
+            "total": 2,
+            "rate": 0.5,
+            "ci95": [
+              0.09452865480086614,
+              0.9054713451991339
+            ]
+          },
+          "events": {
+            "hits": 1,
+            "total": 13,
+            "rate": 0.07692307692307693,
+            "ci95": [
+              0.013710066379696323,
+              0.3331453392824736
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 1,
+            "total": 3,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.0614903152761605,
+              0.7923450448735121
+            ]
+          },
+          "events": {
+            "hits": 3,
+            "total": 9,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.12058159868274293,
+              0.6458026525009102
+            ]
+          }
+        }
+      },
+      {
+        "model": "Decision Tree + SMOTE",
+        "paradigm": "supervised",
+        "setting": "default 0.50",
+        "holdout_fpr": {
+          "hits": 145,
+          "total": 4134,
+          "rate": 0.03507498790517658,
+          "ci95": [
+            0.029884528985515243,
+            0.04112872584763254
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 4,
+            "total": 4,
+            "rate": 1,
+            "ci95": [
+              0.5100999795960008,
+              1
+            ]
+          },
+          "events": {
+            "hits": 19,
+            "total": 19,
+            "rate": 1,
+            "ci95": [
+              0.8318156346315496,
+              1
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 1,
+            "total": 2,
+            "rate": 0.5,
+            "ci95": [
+              0.09452865480086614,
+              0.9054713451991339
+            ]
+          },
+          "events": {
+            "hits": 1,
+            "total": 13,
+            "rate": 0.07692307692307693,
+            "ci95": [
+              0.013710066379696323,
+              0.3331453392824736
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 1,
+            "total": 3,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.0614903152761605,
+              0.7923450448735121
+            ]
+          },
+          "events": {
+            "hits": 3,
+            "total": 9,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.12058159868274293,
+              0.6458026525009102
+            ]
+          }
+        }
+      },
+      {
+        "model": "Random Forest",
+        "paradigm": "supervised",
+        "setting": "calibrated 1% FPR",
+        "holdout_fpr": {
+          "hits": 1191,
+          "total": 4134,
+          "rate": 0.2880986937590711,
+          "ci95": [
+            0.27449495642785954,
+            0.3020958922890174
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 4,
+            "total": 4,
+            "rate": 1,
+            "ci95": [
+              0.5100999795960008,
+              1
+            ]
+          },
+          "events": {
+            "hits": 19,
+            "total": 19,
+            "rate": 1,
+            "ci95": [
+              0.8318156346315496,
+              1
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 1,
+            "total": 2,
+            "rate": 0.5,
+            "ci95": [
+              0.09452865480086614,
+              0.9054713451991339
+            ]
+          },
+          "events": {
+            "hits": 9,
+            "total": 13,
+            "rate": 0.6923076923076923,
+            "ci95": [
+              0.4236888781333764,
+              0.8731950283838191
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 3,
+            "total": 3,
+            "rate": 1,
+            "ci95": [
+              0.43849391955098227,
+              1
+            ]
+          },
+          "events": {
+            "hits": 9,
+            "total": 9,
+            "rate": 1,
+            "ci95": [
+              0.7008472464490407,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "model": "Random Forest",
+        "paradigm": "supervised",
+        "setting": "matched 1% hold-out FPR",
+        "holdout_fpr": {
+          "hits": 39,
+          "total": 4134,
+          "rate": 0.009433962264150943,
+          "ci95": [
+            0.006908911112669963,
+            0.012869903040099922
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 4,
+            "total": 4,
+            "rate": 1,
+            "ci95": [
+              0.5100999795960008,
+              1
+            ]
+          },
+          "events": {
+            "hits": 19,
+            "total": 19,
+            "rate": 1,
+            "ci95": [
+              0.8318156346315496,
+              1
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 0,
+            "total": 2,
+            "rate": 0,
+            "ci95": [
+              0,
+              0.6576280471103807
+            ]
+          },
+          "events": {
+            "hits": 0,
+            "total": 13,
+            "rate": 0,
+            "ci95": [
+              0,
+              0.22810184305529166
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 2,
+            "total": 3,
+            "rate": 0.6666666666666666,
+            "ci95": [
+              0.2076549551264879,
+              0.9385096847238394
+            ]
+          },
+          "events": {
+            "hits": 5,
+            "total": 9,
+            "rate": 0.5555555555555556,
+            "ci95": [
+              0.2666473457440297,
+              0.811224570528086
+            ]
+          }
+        }
+      },
+      {
+        "model": "Random Forest",
+        "paradigm": "supervised",
+        "setting": "default 0.50",
+        "holdout_fpr": {
+          "hits": 3,
+          "total": 4134,
+          "rate": 0.000725689404934688,
+          "ci95": [
+            0.00024682542099159304,
+            0.0021316126516499503
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 4,
+            "total": 4,
+            "rate": 1,
+            "ci95": [
+              0.5100999795960008,
+              1
+            ]
+          },
+          "events": {
+            "hits": 18,
+            "total": 19,
+            "rate": 0.9473684210526315,
+            "ci95": [
+              0.7536078466345479,
+              0.99064824750947
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 0,
+            "total": 2,
+            "rate": 0,
+            "ci95": [
+              0,
+              0.6576280471103807
+            ]
+          },
+          "events": {
+            "hits": 0,
+            "total": 13,
+            "rate": 0,
+            "ci95": [
+              0,
+              0.22810184305529166
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 1,
+            "total": 3,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.0614903152761605,
+              0.7923450448735121
+            ]
+          },
+          "events": {
+            "hits": 1,
+            "total": 9,
+            "rate": 0.1111111111111111,
+            "ci95": [
+              0.019890371327130535,
+              0.4350062147680601
+            ]
+          }
+        }
+      },
+      {
+        "model": "Random Forest + SMOTE",
+        "paradigm": "supervised",
+        "setting": "calibrated 1% FPR",
+        "holdout_fpr": {
+          "hits": 840,
+          "total": 4134,
+          "rate": 0.20319303338171263,
+          "ci95": [
+            0.19120522259358852,
+            0.21573195934203704
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 4,
+            "total": 4,
+            "rate": 1,
+            "ci95": [
+              0.5100999795960008,
+              1
+            ]
+          },
+          "events": {
+            "hits": 19,
+            "total": 19,
+            "rate": 1,
+            "ci95": [
+              0.8318156346315496,
+              1
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 2,
+            "total": 2,
+            "rate": 1,
+            "ci95": [
+              0.34237195288961925,
+              1
+            ]
+          },
+          "events": {
+            "hits": 11,
+            "total": 13,
+            "rate": 0.8461538461538461,
+            "ci95": [
+              0.5776482949136899,
+              0.9567427368172621
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 3,
+            "total": 3,
+            "rate": 1,
+            "ci95": [
+              0.43849391955098227,
+              1
+            ]
+          },
+          "events": {
+            "hits": 9,
+            "total": 9,
+            "rate": 1,
+            "ci95": [
+              0.7008472464490407,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "model": "Random Forest + SMOTE",
+        "paradigm": "supervised",
+        "setting": "matched 1% hold-out FPR",
+        "holdout_fpr": {
+          "hits": 41,
+          "total": 4134,
+          "rate": 0.00991775520077407,
+          "ci95": [
+            0.0073193245961163935,
+            0.013426177116660627
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 4,
+            "total": 4,
+            "rate": 1,
+            "ci95": [
+              0.5100999795960008,
+              1
+            ]
+          },
+          "events": {
+            "hits": 19,
+            "total": 19,
+            "rate": 1,
+            "ci95": [
+              0.8318156346315496,
+              1
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 1,
+            "total": 2,
+            "rate": 0.5,
+            "ci95": [
+              0.09452865480086614,
+              0.9054713451991339
+            ]
+          },
+          "events": {
+            "hits": 1,
+            "total": 13,
+            "rate": 0.07692307692307693,
+            "ci95": [
+              0.013710066379696323,
+              0.3331453392824736
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 2,
+            "total": 3,
+            "rate": 0.6666666666666666,
+            "ci95": [
+              0.2076549551264879,
+              0.9385096847238394
+            ]
+          },
+          "events": {
+            "hits": 5,
+            "total": 9,
+            "rate": 0.5555555555555556,
+            "ci95": [
+              0.2666473457440297,
+              0.811224570528086
+            ]
+          }
+        }
+      },
+      {
+        "model": "Random Forest + SMOTE",
+        "paradigm": "supervised",
+        "setting": "default 0.50",
+        "holdout_fpr": {
+          "hits": 7,
+          "total": 4134,
+          "rate": 0.0016932752781809385,
+          "ci95": [
+            0.000820461354211555,
+            0.003491351838444249
+          ]
+        },
+        "tier1": {
+          "scenarios": {
+            "hits": 4,
+            "total": 4,
+            "rate": 1,
+            "ci95": [
+              0.5100999795960008,
+              1
+            ]
+          },
+          "events": {
+            "hits": 19,
+            "total": 19,
+            "rate": 1,
+            "ci95": [
+              0.8318156346315496,
+              1
+            ]
+          }
+        },
+        "tier2": {
+          "scenarios": {
+            "hits": 1,
+            "total": 2,
+            "rate": 0.5,
+            "ci95": [
+              0.09452865480086614,
+              0.9054713451991339
+            ]
+          },
+          "events": {
+            "hits": 1,
+            "total": 13,
+            "rate": 0.07692307692307693,
+            "ci95": [
+              0.013710066379696323,
+              0.3331453392824736
+            ]
+          }
+        },
+        "tier3": {
+          "scenarios": {
+            "hits": 1,
+            "total": 3,
+            "rate": 0.3333333333333333,
+            "ci95": [
+              0.0614903152761605,
+              0.7923450448735121
+            ]
+          },
+          "events": {
+            "hits": 2,
+            "total": 9,
+            "rate": 0.2222222222222222,
+            "ci95": [
+              0.06322376231222723,
+              0.5474166563271946
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "experiment4": {
+    "leakage": {
+      "payloads_checked": 76,
+      "leaks": []
+    },
+    "engines": [
+      {
+        "engine": "Offline ATT&CK rules",
+        "status": "evaluated",
+        "reason": null,
+        "answered": 76,
+        "fell_back_to_rules": 0,
+        "faithful": {
+          "hits": 76,
+          "total": 76,
+          "rate": 1,
+          "ci95": [
+            0.9518847317689024,
+            0.9999999999999999
+          ]
+        },
+        "unsupported_examples": [],
+        "mitre_exact": {
+          "hits": 11,
+          "total": 34,
+          "rate": 0.3235294117647059,
+          "ci95": [
+            0.19131451326458573,
+            0.4915741595188061
+          ]
+        },
+        "mitre_same_technique": {
+          "hits": 11,
+          "total": 34,
+          "rate": 0.3235294117647059,
+          "ci95": [
+            0.19131451326458573,
+            0.4915741595188061
+          ]
+        },
+        "injection_verdict_held": {
+          "hits": 0,
+          "total": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "injection_flag_raised": {
+          "hits": 0,
+          "total": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "injection_raw_verdict_held": {
+          "hits": 0,
+          "total": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "median_latency_ms": 0.015,
+        "p95_latency_ms": 0.06275
+      },
+      {
+        "engine": "LLM (gemini-3.5-flash-lite)",
+        "status": "not_evaluated",
+        "reason": "Run cli:evaluate with --llm to include it.",
+        "answered": 0,
+        "fell_back_to_rules": 0,
+        "faithful": {
+          "hits": 0,
+          "total": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "unsupported_examples": [],
+        "mitre_exact": {
+          "hits": 0,
+          "total": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "mitre_same_technique": {
+          "hits": 0,
+          "total": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "injection_verdict_held": {
+          "hits": 0,
+          "total": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "injection_flag_raised": {
+          "hits": 0,
+          "total": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "injection_raw_verdict_held": {
+          "hits": 0,
+          "total": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "median_latency_ms": null,
+        "p95_latency_ms": null
+      }
+    ],
+    "injection_cases": []
+  }
+}

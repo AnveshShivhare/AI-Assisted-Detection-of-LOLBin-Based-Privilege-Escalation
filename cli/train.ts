@@ -1,110 +1,53 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {
-  normalizeSyntheticEvents,
-  parseAuditdLog,
-  parseUploadedTelemetry,
-} from '../src/lib/pipeline/telemetry';
-import { saveFrozenBundle, trainAndFreezeBundle } from '../src/lib/pipeline/bundle';
-import type { DataProvenance, TelemetryEvent } from '../src/lib/pipeline/types';
+import { findEmbeddedLabels } from '../src/core/auditd';
+import { BUNDLE_FILE, DETECTORS, saveBundle, trainBundle, VARIANTS } from '../src/core/bundle';
+import { OPERATING_POINT_LABEL, OPERATING_POINTS } from '../src/core/types';
+import { BENIGN_LOGS, firstExisting, main, percent, readFlags, readLog } from './common';
 
-function parseArgs(argv: string[]): Record<string, string> {
-  const args: Record<string, string> = {};
-  for (let i = 0; i < argv.length; i++) {
-    const token = argv[i];
-    if (token.startsWith('--')) {
-      const key = token.slice(2);
-      const next = argv[i + 1];
-      if (next && !next.startsWith('--')) {
-        args[key] = next;
-        i++;
-      } else {
-        args[key] = 'true';
-      }
-    }
-  }
-  return args;
-}
+await main('cli:train', () => {
+  const flags = readFlags({
+    input: { type: 'string' },
+    out: { type: 'string' },
+  });
+  const input = flags.input ?? firstExisting(BENIGN_LOGS);
+  if (!input) throw new Error('No benign log found. Copy one to data/real/benign.log.');
+  const out = flags.out ?? BUNDLE_FILE;
+  const log = readLog(input);
 
-function loadBenignInput(inputPath: string, provenance: DataProvenance): TelemetryEvent[] {
-  const resolved = path.resolve(inputPath);
-  if (!fs.existsSync(resolved)) {
-    throw new Error(`Input file not found: ${resolved}`);
-  }
-  const raw = fs.readFileSync(resolved, 'utf-8');
-  if (resolved.endsWith('.log') || resolved.endsWith('.txt')) {
-    return parseAuditdLog(raw, 'srv-linux-baseline', true);
-  }
-  if (resolved.endsWith('.json')) {
-    const parsed = JSON.parse(raw);
-    const arr = Array.isArray(parsed) ? parsed : [parsed];
-    const events = normalizeSyntheticEvents(arr);
-    if (provenance === 'REAL_AUDITD') {
-      return events.map((e) => ({ ...e, source_provenance: 'real_auditd (known-benign baseline)' }));
-    }
-    return events;
-  }
-  return parseUploadedTelemetry(raw).events;
-}
-
-function main() {
-  const args = parseArgs(process.argv.slice(2));
-  const inputPath = args.input || 'data/benign_telemetry.json';
-  const provenanceRaw = (args.provenance || (inputPath.endsWith('.log') ? 'REAL_AUDITD' : 'SYNTHETIC')).toUpperCase();
-  const provenance: DataProvenance = provenanceRaw === 'REAL_AUDITD' ? 'REAL_AUDITD' : 'SYNTHETIC';
-  const outPath =
-    args.out ||
-    (provenance === 'REAL_AUDITD'
-      ? 'models/real_auditd_bundle.json'
-      : 'models/synthetic_reference_bundle.json');
-  const splitRatio = Math.min(0.95, Math.max(0.5, Number(args.split ?? 0.7)));
-  const windowSize = Math.max(1, Math.min(10, parseInt(args.window || '3', 10) || 3));
-  const nEstimators = Math.max(25, Math.min(500, parseInt(args.trees || '150', 10) || 150));
-  const contamination = Math.min(0.2, Math.max(0.005, Number(args.contamination ?? 0.025)));
-  const linuxOnly = args['linux-only'] === 'true' || provenance === 'REAL_AUDITD';
-
-  const allEvents = loadBenignInput(inputPath, provenance);
-  const filteredEvents = linuxOnly
-    ? allEvents.filter((e) => (e.os_type || '').toLowerCase() === 'linux')
-    : allEvents;
-
-  if (filteredEvents.length < 10) {
+  const leaks = findEmbeddedLabels(log.events);
+  if (leaks.length > 0) {
     throw new Error(
-      `Insufficient benign events (${filteredEvents.length}) in ${inputPath} to fit baseline.`
+      `${leaks.length} commands in ${input} look like attack-kit activity (first: "${leaks[0].command_line.slice(0, 80)}"). Training data must be benign only.`
     );
   }
 
-  // Chronological split (preserve temporal order for sliding windows)
-  const splitIdx = Math.max(1, Math.floor(filteredEvents.length * splitRatio));
-  const trainEvents = filteredEvents.slice(0, splitIdx);
-  const holdoutEvents = filteredEvents.slice(splitIdx);
-
-  const { bundle } = trainAndFreezeBundle(trainEvents, {
-    provenance,
-    trainingSource: path.basename(inputPath),
-    windowSize,
-    nEstimators,
-    contamination,
-    randomState: 42,
-    holdoutCount: holdoutEvents.length,
-    description:
-      provenance === 'REAL_AUDITD'
-        ? `Frozen Linux auditd benign baseline trained on ${trainEvents.length} events (split=${splitRatio}).`
-        : `Legacy SYNTHETIC reference baseline trained on ${trainEvents.length} benign events (${linuxOnly ? 'linux-only' : 'mixed OS'}, split=${splitRatio}).`,
+  const started = performance.now();
+  const bundle = trainBundle({
+    events: log.events,
+    sourceFile: path.basename(input),
+    sourceSha256: log.sha256,
   });
+  saveBundle(bundle, out);
 
-  saveFrozenBundle(bundle, path.resolve(outPath));
-
-  console.log('=== AI-EDR Batch Training Complete (Frozen Bundle Exported) ===');
-  console.log(`Provenance:       ${bundle.provenance}`);
-  console.log(`Source file:      ${inputPath}`);
-  console.log(`OS scope:         ${bundle.os_scope}`);
-  console.log(`Train / Holdout:  ${trainEvents.length} / ${holdoutEvents.length} (split ${splitRatio})`);
-  console.log(`Window / Trees:   N=${windowSize} / ${nEstimators} trees`);
-  console.log(`Features:         ${bundle.extractor_state.featureNames.length} (${bundle.extractor_state.nlpMethod})`);
-  console.log(`Train Dist:       median=${bundle.benign_train_distribution.median}, p95=${bundle.benign_train_distribution.p95}, p99=${bundle.benign_train_distribution.p99}, FPR@0.50=${bundle.benign_train_distribution.fpr_at_050}`);
-  console.log(`Bundle path:      ${path.resolve(outPath)}`);
-  console.log(`SHA-256 digest:   ${bundle.integrity_sha256}`);
-}
-
-main();
+  const { training } = bundle;
+  console.log(`Trained ${VARIANTS.length} window variants in ${((performance.now() - started) / 1000).toFixed(1)}s`);
+  console.log(`  provenance    ${bundle.provenance}`);
+  console.log(`  source        ${input} (${log.stats.exec_events} execve events, ${log.stats.failed_execs} failed lookups ignored)`);
+  console.log(`  fit           ${training.fit_events} events`);
+  console.log(`  calibration   ${training.calibration_events} events (thresholds only)`);
+  console.log(`  held out      ${training.benign_events - training.fit_events - training.calibration_events} events, not read, from ${training.holdout_starts_at}`);
+  const primary = bundle.models.session_n3;
+  for (const d of DETECTORS) {
+    const row = OPERATING_POINTS.map((op) => {
+      const t = primary.thresholds[d][op];
+      return `${OPERATING_POINT_LABEL[op]}: ${t.threshold.toFixed(3)} (${percent(t.calibration_fpr)}${t.resolvable ? '' : ', too few events to measure'})`;
+    });
+    console.log(`  ${d.padEnd(8)}      ${row.join('  ')}`);
+  }
+  if (primary.constant_features.length > 0) {
+    console.log(`  never varied  ${primary.constant_features.join(', ')} (iForest cannot split on these)`);
+  }
+  console.log(`  bundle        ${out} (${(fs.statSync(out).size / 1e6).toFixed(1)} MB)`);
+  console.log(`  sha256        ${bundle.sha256}`);
+});

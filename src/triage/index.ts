@@ -1,22 +1,12 @@
-import type { SanitizedAnomalyPayload, TriageMode, TriageResult } from '../core/types';
-import { runOfflineMitreTriage } from './offlineRules';
-import { runGeminiTriage } from './geminiTriage';
+import type { TriageMode, TriageOutcome, TriagePayload } from '../core/types';
+import { triageWithLlm } from './llm';
+import { triageOffline } from './offline';
 
-export {
-  detectPromptInjectionAttempt,
-  FORBIDDEN_GROUND_TRUTH_KEYS,
-  sanitizePayloadForTriage,
-  validateTriageJson,
-} from './schema';
-export { runOfflineMitreTriage } from './offlineRules';
-export { isGeminiConfigured, runGeminiTriage } from './geminiTriage';
+export { detectInjection } from './injection';
+export { isLlmConfigured, llmModel, triageWithLlm } from './llm';
+export { triageOffline } from './offline';
+export { ATTACK_CATALOG, buildTriagePayload, PAYLOAD_KEYS } from './schema';
 
-export async function runSocTriage(
-  payload: SanitizedAnomalyPayload,
-  mode: TriageMode = 'offline'
-): Promise<TriageResult> {
-  if (mode === 'gemini-3.5-flash-lite' || mode === 'gemini-helium') {
-    return runGeminiTriage(payload, mode);
-  }
-  return runOfflineMitreTriage(payload);
+export async function triage(payload: TriagePayload, mode: TriageMode): Promise<TriageOutcome> {
+  return mode === 'llm' ? triageWithLlm(payload) : triageOffline(payload);
 }

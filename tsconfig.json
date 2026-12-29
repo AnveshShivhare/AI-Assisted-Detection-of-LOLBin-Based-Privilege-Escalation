@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
@@ -14,5 +14,5 @@
     "noUnusedParameters": false,
     "skipLibCheck": true
   },
-  "include": ["src", "server.ts", "vite.config.ts"]
+  "include": ["src", "server", "cli", "tests", "vite.config.ts"]
 }

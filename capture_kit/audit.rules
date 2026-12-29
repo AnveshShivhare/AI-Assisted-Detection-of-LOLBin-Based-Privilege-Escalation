@@ -1,23 +1,27 @@
-# Linux auditd rules for GTFOBins / LOLBin Privilege-Escalation Detection
-# Install: sudo cp audit.rules /etc/audit/rules.d/99-edr-gtfobins.rules && sudo augenrules --load
+# auditd rules for the capture and the live feed.
+# Install: sudo cp audit.rules /etc/audit/rules.d/99-exec.rules && sudo augenrules --load
+#
+# These record the same system calls as the log the included model was trained on. A different
+# set would change how parent programs are resolved, and with it the scores.
 
 -D
 -b 8192
 -f 1
 
-# Execution monitoring (64-bit & 32-bit)
--a always,exit -F arch=b64 -S execve,execveat -k exec_log
--a always,exit -F arch=b32 -S execve,execveat -k exec_log
+# Every program that starts (64-bit and 32-bit)
+-a always,exit -F arch=b64 -S execve,execveat -k exec
+-a always,exit -F arch=b32 -S execve,execveat -k exec
 
-# Privilege-transition syscalls
--a always,exit -F arch=b64 -S setuid,setgid,setreuid,setregid,setresuid,setresgid -k priv_change
+# Changes of user or group
+-a always,exit -F arch=b64 -S setuid,setgid,setreuid,setregid,setresuid,setresgid -k privchg
 
-# Permission-modification syscalls (SUID/chmod)
--a always,exit -F arch=b64 -S chmod,fchmod,fchmodat -F auid>=1000 -F auid!=4294967295 -k perm_mod
+# Changes of file permissions, including SUID
+-a always,exit -F arch=b64 -S chmod,fchmod,fchmodat -k perm_mod
 
-# Identity & sudoers persistence watches
--w /etc/sudoers -p wa -k sudoers_mod
--w /etc/sudoers.d/ -p wa -k sudoers_mod
--w /etc/passwd -p wa -k identity_mod
--w /etc/shadow -p rwa -k identity_mod
--w /etc/group -p wa -k identity_mod
+# Sensitive files
+-w /etc/passwd -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/sudoers -p wa -k sudoers
+-w /etc/sudoers.d/ -p wa -k sudoers
+-w /etc/crontab -p wa -k cron
+-w /etc/cron.d/ -p wa -k cron

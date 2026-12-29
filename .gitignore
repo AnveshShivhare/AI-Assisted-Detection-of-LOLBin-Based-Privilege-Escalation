@@ -1,20 +1,23 @@
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-*.swp
-*.swo
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
+node_modules/
+dist/
 .env
-AGENTS.md
-GEMINI.md
-AGENTS.md
-GEMINI.md
-.agents/
+.env.local
+*.tsbuildinfo
+
+# Python tooling only (the pipeline itself is pure TypeScript)
+.venv/
+__pycache__/
+
+# Runtime output, recreated by the server and cli:predict
+data/siem_alerts.json
+data/siem_delivery_log.json
+data/alert_dossiers.json
+reports/predictions/
+
+# Office documents and local agent configuration
 presentation/
-scripts/
 *.pptx
 *.xlsx
+AGENTS.md
+CLAUDE.md
+.agents/
