@@ -37,6 +37,8 @@ export interface ServerStatus {
   bundle: BundleInfo | null;
   llm: { configured: boolean; model: string };
   ingest_token_required: boolean;
+  /** Where machines on another network send events (INGEST_HOST), or null to use this address. */
+  sensors_url: string | null;
 }
 
 export interface StoredLog {

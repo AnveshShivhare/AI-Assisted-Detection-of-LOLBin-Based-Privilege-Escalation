@@ -125,6 +125,42 @@ test('ingest enforces the bearer token when one is set, and refuses other sites'
   assert.equal((await post(LIVE, line, 'text/plain', { Origin: base })).status, 200);
 });
 
+test('the sensors listener takes events and refuses every other route', async () => {
+  const sensors = handle.ingest.listen(0, '127.0.0.1');
+  await new Promise((resolve) => sensors.once('listening', resolve));
+  const url = `http://127.0.0.1:${(sensors.address() as AddressInfo).port}`;
+  const line = toLog([{ argv: ['ls'], ses: 520 }]);
+  process.env.INGEST_TOKEN = 'secret';
+  try {
+    const auth = { 'Content-Type': 'text/plain', Authorization: 'Bearer secret' };
+    const accepted = await fetch(`${url}${LIVE}`, { method: 'POST', body: line, headers: auth });
+    assert.equal(accepted.status, 200);
+    assert.equal(((await accepted.json()) as IngestResult).events, 1);
+    const wrong = { ...auth, Authorization: 'Bearer wrong' };
+    assert.equal((await fetch(`${url}${LIVE}`, { method: 'POST', body: line, headers: wrong })).status, 401);
+
+    const json = { ...auth, 'Content-Type': 'application/json' };
+    for (const [method, route] of [
+      ['GET', '/'],
+      ['GET', '/api/status'],
+      ['GET', '/api/siem/alerts'],
+      ['GET', '/api/siem/stream'],
+      ['PUT', '/api/siem/settings'],
+      ['PUT', '/api/siem/webhook'],
+      ['POST', '/api/siem/clear'],
+      ['POST', '/api/replay/start'],
+    ]) {
+      const body = method === 'GET' ? undefined : JSON.stringify({ detector: 'iforest', url: 'http://x.test' });
+      const reply = await fetch(url + route, { method, body, headers: json });
+      assert.equal(reply.status, 404, `${method} ${route}`);
+    }
+    assert.equal(handle.live!.settings.detector, 'eif', 'the settings did not change');
+  } finally {
+    delete process.env.INGEST_TOKEN;
+    sensors.close();
+  }
+});
+
 test('webhook delivery is reported as disabled, sent or failed, and never blocks the file', async () => {
   const received: SiemAlert[] = [];
   let status = 200;

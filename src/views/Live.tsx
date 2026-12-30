@@ -252,7 +252,7 @@ export function LiveView({ status }: { status: ServerStatus }) {
           <div className="empty">
             <h2>No alerts yet</h2>
             <p>Replay a recording above, or send raw auditd lines from a Linux host to:</p>
-            <code>POST {location.origin}/api/ingest/live?provenance={status.bundle?.provenance}</code>
+            <code>POST {status.sensors_url ?? location.origin}/api/ingest/live?provenance={status.bundle?.provenance}</code>
           </div>
         </Card>
       ) : (

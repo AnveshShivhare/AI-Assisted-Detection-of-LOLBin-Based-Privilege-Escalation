@@ -9,6 +9,7 @@ Records real auditd logs on Ubuntu, for training, for the attack evaluation, and
 | `labels.sh` | Records when each attack scenario and step ran, without leaving a trace in the audit log |
 | `03_export_auditd.sh` | Writes `benign.log`, or `attacks.log` with its `manifest.json` |
 | `04_live_shipper.sh` | Sends new records to the detector as they are written |
+| `05_install_sensor.sh` | Installs the shipper as the `lotl-sensor` service, so it runs from every boot ([deploy/README.md](../deploy/README.md)) |
 | `session_runner.sh` | Runs a full labelled attack capture in one go, with harmless payloads. It recorded the 30 December results |
 | `run_gtfobins_tiers.sh` | Early attack prototype. **Do not use it for the final results**: it prints tier names into the log and records no labels |
 
@@ -79,7 +80,9 @@ All categories, roles and options are listed at the top of `labels.sh`.
 
 ## 4. Live feed
 
-The safest route is through SSH, because the dashboard then stays private to your computer. The VM needs an SSH server (`sudo apt-get install -y openssh-server`).
+**As a service (recommended):** follow [deploy/README.md](../deploy/README.md). The detector runs as a service on the host. On the VM, `sudo bash 05_install_sensor.sh` installs the shipper as a service. From then on, the feed starts at every boot, nothing needs to stay open, and the VM can reach only the ingest route.
+
+**By hand, through SSH:** this needs nothing installed on the host, and the dashboard stays private to your computer. The VM needs an SSH server (`sudo apt-get install -y openssh-server`).
 
 1. On the computer running the detector, start it with `npm start`. In a second terminal, run:
 
@@ -95,10 +98,10 @@ The safest route is through SSH, because the dashboard then stays private to you
 
 New commands on the VM appear in the Live feed page about a second later.
 
-**Without SSH:** set `HOST=0.0.0.0` and an `INGEST_TOKEN` in `.env`, restart the server, and run `sudo bash 04_live_shipper.sh http://<server>:3000`. It asks for the token. The traffic is not encrypted, so use this only on a lab network.
+**By hand, without SSH:** set an `INGEST_TOKEN` and `INGEST_HOST=<the server's address on the VM's network>` in `.env`, and restart the server. The dashboard stays on `HOST`, and the other address serves only the ingest route. Then run `sudo bash 04_live_shipper.sh http://<that address>:3000`, which asks for the token. The traffic is not encrypted, so use this only on a lab network.
 
 If the server is away, the shipper keeps trying and then catches up. If the connection drops in the middle of a request, that batch can arrive twice.
 
 ## What has been tested
 
-The label helper, the export and the shipper are covered by `tests/capture_kit.test.ts`, which uses recorded-style auditd lines and stand-ins for `sudo` and `ausearch`. `session_runner.sh`, `labels.sh` and the export recorded the full capture on the lab VM on 30 December. The live shipper has not yet been used in a rehearsed demo.
+The label helper, the export and the shipper are covered by `tests/capture_kit.test.ts`, which uses recorded-style auditd lines and stand-ins for `sudo` and `ausearch`. `session_runner.sh`, `labels.sh` and the export recorded the full capture on the lab VM on 30 December. The live shipper has not yet been used in a rehearsed demo. `tests/deploy.test.ts` checks both installers' units and the sensor's token check against a real detector. The sensor unit's sandboxing was tried with `systemd-run` on Fedora, but the service has not yet been installed on the VM.

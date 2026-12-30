@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import express, { type NextFunction, type Request, type Response } from 'express';
+import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import type {
   BundleInfo,
   ReplayStatus,
@@ -111,6 +111,8 @@ export interface AppOptions {
   dataDir?: string;
   /** Address people use to open the dashboard. Every alert carries a link based on it. */
   consoleUrl?: string;
+  /** Address of the separate sensors listener, when there is one. Shown on the Live feed page. */
+  sensorsUrl?: string;
   /** Replaces the model on disk. Used by tests. */
   detector?: FrozenDetector;
 }
@@ -167,6 +169,7 @@ export function createApp(options: AppOptions) {
       bundle,
       llm: { configured: isLlmConfigured(), model: llmModel() },
       ingest_token_required: Boolean(process.env.INGEST_TOKEN),
+      sensors_url: options.sensorsUrl ?? null,
     };
     res.json(status);
   });
@@ -214,8 +217,7 @@ export function createApp(options: AppOptions) {
   });
 
   // ---- Live feed ----
-  app.post(
-    '/api/ingest/live',
+  const ingestRoute: RequestHandler[] = [
     (req, _res, next) => {
       const expected = process.env.INGEST_TOKEN;
       const given = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
@@ -235,8 +237,9 @@ export function createApp(options: AppOptions) {
       if (!text.includes('msg=audit(')) throw new HttpError(400, 'No raw auditd records found.');
       const host = String(req.query.host ?? req.body?.host ?? 'linux-host').slice(0, 64);
       res.json(await pipeline.ingest(text, host));
-    }
-  );
+    },
+  ];
+  app.post('/api/ingest/live', ...ingestRoute);
   app.get('/api/siem/stream', (req, res) => {
     const pipeline = requireLive();
     res.writeHead(200, {
@@ -364,13 +367,23 @@ export function createApp(options: AppOptions) {
 
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'No such endpoint.')));
   // Express recognises error handlers by their four parameters.
-  app.use((error: Error & { status?: number }, _req: Request, res: Response, next: NextFunction) => {
+  const errors = (error: Error & { status?: number }, _req: Request, res: Response, next: NextFunction) => {
     if (res.headersSent) return next(error);
     res.status(error.status ?? 400).json({ error: error.message });
-  });
+  };
+  app.use(errors);
+
+  // For sensors on other machines: the ingest route alone. A monitored host must not be able to
+  // read alerts, change the settings or clear the feed.
+  const ingest = express();
+  ingest.disable('x-powered-by');
+  ingest.post('/api/ingest/live', ...ingestRoute);
+  ingest.use((_req, _res, next) => next(new HttpError(404, 'Only POST /api/ingest/live is served here.')));
+  ingest.use(errors);
 
   return {
     app,
+    ingest,
     live,
     close: () => {
       replayAbort?.abort();

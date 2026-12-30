@@ -80,9 +80,9 @@ curl --data-binary @some.log -H 'Content-Type: text/plain' \
 
 Each alert is appended to `data/siem_alerts.json`, one JSON object per line, and optionally posted to a webhook. For Wazuh, [`siem_integration/wazuh/SETUP.md`](siem_integration/wazuh/SETUP.md) covers the rules and a ready-made **Priv-Esc Monitor** dashboard.
 
-For a live Ubuntu host, use `capture_kit/04_live_shipper.sh`.
+For a live Ubuntu host, [deploy/README.md](deploy/README.md) installs two services. The detector runs on the host and the sensor on the VM, so commands on the VM become alerts from every boot, with nothing left open by hand. To run it by hand instead, use `capture_kit/04_live_shipper.sh`.
 
-To accept events from another machine, set `HOST=0.0.0.0` and an `INGEST_TOKEN`. The token protects only event ingestion. The dashboard has no login, so keep it on a lab network. Set `CONSOLE_URL` to the address analysts use, so the link in each alert works for them.
+To accept events from another machine, set an `INGEST_TOKEN`, and set `INGEST_HOST` to the address that machine reaches. That address serves only the ingest route. The dashboard has no login, so it stays on `HOST`, which defaults to `127.0.0.1`. `HOST=0.0.0.0` would put the whole dashboard on the network. Set `CONSOLE_URL` to the address analysts use, so the link in each alert works for them.
 
 ## Settings
 

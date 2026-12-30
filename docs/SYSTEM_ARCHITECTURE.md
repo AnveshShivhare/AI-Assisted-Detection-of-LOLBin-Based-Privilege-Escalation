@@ -144,6 +144,6 @@ A report is marked ready to cite only with stage `FULL`, no label text in the ra
 - Shell builtins and redirects are invisible to `execve` auditing. `echo x >> /etc/sudoers` leaves no command to score.
 - auditd records arguments after the shell expands them, so some obfuscation is already undone and some is lost.
 - Isolation Forest splits only inside the range it saw in training, so it cannot tell how far outside a value lies.
-- The dashboard has no login. `INGEST_TOKEN` protects event ingestion only.
+- The dashboard has no login. `INGEST_TOKEN` protects event ingestion only. The services in `deploy/` keep the dashboard on `127.0.0.1`, and on the VM's network they serve the ingest route alone (`INGEST_HOST`). So a monitored host cannot read alerts or change settings.
 - The Wazuh rules and dashboard were checked against real alerts by a test, but not on a running Wazuh server.
 - The capture kit recorded the full attack capture on the lab VM on 30 December, with `session_runner.sh` and `labels.sh`. Its tests still use stand-ins for `sudo` and `ausearch`.
