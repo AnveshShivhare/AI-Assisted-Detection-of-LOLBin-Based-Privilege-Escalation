@@ -41,7 +41,7 @@ Fifteen studies shape this project. Each finding below was checked against the p
 
 - **Linux and auditd.** Most of these studies use Windows. Only Trizna et al. and Zhu et al. report Linux results.
 - **No attack labels for training.** The detectors learn from benign activity only. Supervised models appear only as a comparison.
-- **Chains and padding.** Experiment 1 measures whether session context helps, and whether harmless commands placed after an exploit weaken it.
+- **Chains and padding.** Experiment 1 measures whether session context helps, and whether harmless commands placed inside a chain weaken it.
 - **Low false-positive rates on later data.** Thresholds are set on one slice of benign activity and checked on a later one.
 - **Untrusted telemetry.** The LLM explains alerts, but cannot score, close an injected alert as benign, or act.
 
@@ -51,10 +51,10 @@ The survey behind this project names four open gaps. This table shows what each 
 
 | Gap in the survey | Tested by | What the experiment measures | Still open |
 |:--|:--|:--|:--|
-| **1.** Generalization Under Base-Rate False Positives, Label Diversity, and Drift | Experiments 2 and 3 | False positives on later benign activity at 1%, 0.5% and 0.1% targets, false alerts per 10,000 commands, and precision at 1 attack in 10,000. Supervised models are trained on Tier 1 only and tested on Tiers 2 and 3. | Rates near 10^-6 need millions of commands. Active learning is not tried. |
+| **1.** Generalization Under Base-Rate False Positives, Label Diversity, and Drift | Experiments 2 and 3 | False positives on later benign activity at 1%, 0.5% and 0.1% targets, false alerts per 10,000 commands, and precision at 1 attack in 10,000. Supervised models are trained on Tier 1 only and tested on Tiers 2 and 3. | Rates near 10^-6 need millions of commands. Active learning is not tried. Tiers 2 and 3 reuse the Tier 1 programs and payload, so the supervised comparison does not test unseen techniques. |
 | **2.** Command-Line Granularity Versus Provenance Overhead and Cross-OS Semantic Divergence | Experiment 1 | Windows of 1, 3, 4 and 5 commands, by session and by host. This tests how much context a short window adds without building a provenance graph. | No provenance graph is built for comparison, and there is no Windows data. |
-| **3.** Standardized Problem-Space Evaluation Across Telemetry-Surviving Evasion and Isolation Limits | Experiments 1, 2 and 3 | Obfuscated and chained attacks run on a real host and read back from auditd, both forests side by side, and harmless commands added after an exploit. | Padding has no real capture yet. The pilot has 9 scenarios on one host. |
-| **4.** Faithful, Prompt-Injection-Resilient, and Analyst-Validated Host Triage | Experiment 4 | Unsupported claims in explanations, resistance to injected text, latency, and a check that no label reaches the triage step. | No analyst study. Gemini and prompt injection have not been measured on a real capture. |
+| **3.** Standardized Problem-Space Evaluation Across Telemetry-Surviving Evasion and Isolation Limits | Experiments 1, 2 and 3 | Obfuscated and chained attacks run on a real host and read back from auditd, both forests side by side, and harmless commands added inside a chain. | One host and one operator: 26 scenarios, one run per technique. Padding was recorded only between recon and the exploit, not after the exploit. |
+| **4.** Faithful, Prompt-Injection-Resilient, and Analyst-Validated Host Triage | Experiment 4 | Unsupported claims in explanations, resistance to injected text, latency, and a check that no label reaches the triage step. | No analyst study. Gemini answered a label-blind sample of 40 alerts on one capture, with 4 injection scenarios. The faithfulness check tests concrete claims, not the reasoning. |
 
 ## Citing carefully
 

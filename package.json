@@ -17,6 +17,7 @@
     "cli:train": "tsx cli/train.ts",
     "cli:predict": "tsx cli/predict.ts",
     "cli:evaluate": "tsx cli/evaluate.ts",
+    "cli:report": "tsx cli/report.ts",
     "cli:replay": "tsx cli/replay.ts"
   },
   "dependencies": {

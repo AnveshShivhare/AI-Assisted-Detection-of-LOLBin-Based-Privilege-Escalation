@@ -157,6 +157,9 @@ step verify;  R sudo cat /etc/cron.d/labcheck
 scenario_end; cover
 
 # Unpadded chain and its benign-padded twin (Experiment 1 needs both).
+# C08's padding sits between recon and the exploit, as in the 30 December capture.
+# To test padding after an exploit instead, move its `step padding` line below
+# `step exploit`; the report reads the placement from the step order.
 scenario_begin C07 chain 2 find T1548.003 "chain against /root, no padding"
 step recon;   R id
 step exploit; R sudo find /root -maxdepth 0 -exec /bin/sh -c id \;

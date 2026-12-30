@@ -9,6 +9,7 @@ Records real auditd logs on Ubuntu, for training, for the attack evaluation, and
 | `labels.sh` | Records when each attack scenario and step ran, without leaving a trace in the audit log |
 | `03_export_auditd.sh` | Writes `benign.log`, or `attacks.log` with its `manifest.json` |
 | `04_live_shipper.sh` | Sends new records to the detector as they are written |
+| `session_runner.sh` | Runs a full labelled attack capture in one go, with harmless payloads. It recorded the 30 December results |
 | `run_gtfobins_tiers.sh` | Early attack prototype. **Do not use it for the final results**: it prints tier names into the log and records no labels |
 
 ## 1. Set up the VM
@@ -100,4 +101,4 @@ If the server is away, the shipper keeps trying and then catches up. If the conn
 
 ## What has been tested
 
-The label helper, the export and the shipper are covered by `tests/capture_kit.test.ts`, which uses recorded-style auditd lines and stand-ins for `sudo` and `ausearch`. They have not yet been run on a real Ubuntu VM.
+The label helper, the export and the shipper are covered by `tests/capture_kit.test.ts`, which uses recorded-style auditd lines and stand-ins for `sudo` and `ausearch`. `session_runner.sh`, `labels.sh` and the export recorded the full capture on the lab VM on 30 December. The live shipper has not yet been used in a rehearsed demo.

@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FrozenDetector } from '../src/core/bundle';
 import { runEvaluation } from '../src/eval/evaluate';
-import type { EvaluationManifest, Scenario } from '../src/eval/manifest';
+import {
+  matchScenario,
+  paddingPlacement,
+  type EvaluationManifest,
+  type Scenario,
+  type StepRole,
+} from '../src/eval/manifest';
 import { renderReport } from '../src/eval/report';
 import { toEvents, TRAINING_EVENTS, trainSmall, type ExecSpec } from './helpers';
 
@@ -96,6 +102,7 @@ test('the report covers all four experiments and states its own limits', async (
     [...new Set(report.experiment1.padding.map((p) => p.padding_commands))].sort(),
     [0, 3]
   );
+  assert.equal(report.experiment1.padding_placement, 'after_exploit');
   const [offline, llm] = report.experiment4.engines;
   assert.ok(offline.status === 'evaluated' && llm.status === 'evaluated');
   assert.equal(offline.faithful.rate, 1);
@@ -106,7 +113,60 @@ test('the report covers all four experiments and states its own limits', async (
   const markdown = renderReport(report);
   for (const n of [1, 2, 3, 4]) assert.match(markdown, new RegExp(`## Experiment ${n}`));
   assert.match(markdown, /not ready to cite/);
+  assert.match(markdown, /inserted between the exploit and what follows it/);
   assert.doesNotMatch(markdown, /undefined|NaN|\[object/);
+
+  // A capture that pads before the exploit must say so, and must not claim to test padding after it.
+  const before = renderReport({
+    ...report,
+    experiment1: { ...report.experiment1, padding_placement: 'before_exploit' },
+  });
+  assert.match(before, /inserted between the recon and the exploit/);
+  assert.match(before, /does not test padding after an exploit/);
+  assert.doesNotMatch(before, /between the exploit and what follows it/);
+});
+
+test('a command that starts right after scenario_end is not counted as part of the attack', () => {
+  // auditd's clock lags the shell's, so a command can be stamped about 1 ms before the label it
+  // followed. Seen in a real capture: the script's next harmless command, right after scenario_end.
+  const t = T0 + 50_000;
+  const events = toEvents([
+    { argv: ['id'], ses: 7, epoch: t + 0.001 },
+    { argv: ['sudo', 'awk', 'BEGIN {system("id")}'], ses: 7, epoch: t + 0.499 }, // 1 ms before its step
+    { argv: ['id'], ses: 7, epoch: t + 0.8 },
+    { argv: ['ls', '-la'], ses: 7, epoch: t + 1.199 }, // 1 ms before the scenario ends
+    { argv: ['date'], ses: 7, epoch: t + 1.5 },
+    { argv: ['id'], ses: 8, epoch: t + 0.8 },
+  ]);
+  const chain: Scenario = {
+    ...scenarios[1],
+    session_id: 'audit_ses_7',
+    steps: [
+      { role: 'recon', start: t, end: t + 0.5 },
+      { role: 'exploit', start: t + 0.5, end: t + 1.2 },
+    ],
+  };
+  assert.deepEqual(matchScenario(events, chain), [
+    { index: 0, role: 'recon' },
+    { index: 1, role: 'exploit' },
+    { index: 2, role: 'exploit' },
+  ]);
+});
+
+test('padding placement is read from the order of the steps', () => {
+  const padded = scenarios.find((s) => s.category === 'padded_chain')!;
+  const chain = (roles: StepRole[]): Scenario => ({
+    ...padded,
+    steps: roles.map((role, i) => ({ role, start: i, end: i + 0.5 })),
+  });
+  assert.equal(paddingPlacement([chain(['recon', 'padding', 'exploit', 'verify'])]), 'before_exploit');
+  assert.equal(paddingPlacement([chain(['recon', 'exploit', 'padding', 'verify'])]), 'after_exploit');
+  assert.equal(paddingPlacement([chain(['padding', 'exploit', 'padding'])]), 'mixed');
+  assert.equal(
+    paddingPlacement([chain(['padding', 'exploit']), chain(['exploit', 'padding'])]),
+    'mixed'
+  );
+  assert.equal(paddingPlacement(scenarios.filter((s) => s.category !== 'padded_chain')), null);
 });
 
 test('labels that are not tagged REAL_AUDITD are refused', async () => {

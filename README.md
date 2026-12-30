@@ -27,20 +27,24 @@ Every command is scored together with the two before it in the same session. Liv
 
 ## Results
 
-These come from a full capture of **26 attack scenarios (180 commands)** on the lab host, with no label text in the raw log, so the report is marked *ready to cite*. The thresholds target a 1% false-positive rate (FPR). The table covers the 21 tier 1–3 scenarios; recon-only and prompt-injection are reported separately below.
+These come from a full capture of **26 attack scenarios (154 commands)** on the lab host, with no label text in the raw log, so the report is marked *ready to cite*. The thresholds target a 1% false-positive rate (FPR). The table covers the 21 tier 1–3 scenarios; recon-only and prompt-injection are reported separately below.
 
 | At the 1% FPR threshold | Isolation Forest | Extended IF |
 |:--|--:|--:|
 | False positives on 4,134 later benign commands | 1.77% | 1.09% |
 | Attack scenarios with at least one alert | 19 of 21 | 14 of 21 |
-| Attack commands flagged | 35 of 148 | 27 of 148 |
+| Attack commands flagged | 35 of 127 | 27 of 127 |
+
+An earlier version of these results counted the harmless command that ran right after each scenario as part of the attack (180 commands instead of 154). The evaluation now leaves it out; see [Evaluation](docs/SYSTEM_ARCHITECTURE.md#6-evaluation).
 
 - **Isolation Forest leads here.** It catches more scenarios (19 vs 14) for a slightly higher false-positive rate, and flags every tier 3 obfuscation scenario (6/6). Both forests miss `tar --checkpoint` and SUID staging.
-- **Supervised models reach higher recall, but not at a usable cost.** At a matched 1% hold-out FPR, Random Forest + SMOTE flags 68% of unseen tier 2 commands and Random Forest 97% of tier 3 — yet set to 1% by its own calibration, Random Forest gives 30% false positives on later activity. The novelty detectors keep the threshold they were calibrated to.
-- **awk is still hard.** Structural cues lift Isolation Forest's awk exploit-event recall from 12.5% to 31.3% (2→5 of 16); Extended IF catches none.
-- **Low-signal cases behave as expected.** A recon-only session raises one alert under Isolation Forest and none under Extended IF, and benign padding after an exploit does not change recall.
+- **Only Extended IF holds its 1% target on later activity.** Its hold-out FPR is 1.09% (95% interval 0.81–1.45%). Isolation Forest drifts to 1.77% (1.41–2.21%), so thresholds need recalibrating per host.
+- **With attack labels, supervised models do better.** At a matched 1% hold-out FPR, Random Forest flags 52% of tier 2 commands against Isolation Forest's 16%, and 97% of tier 3 against Extended IF's 25%. At its default 0.50, Random Forest gives 0.10% false positives and still catches 40% and 75%. Only its calibrated threshold fails (27% false positives): 96% of benign calibration commands score exactly 0, so the 1% cut lands at 0.003, and 27% of later benign commands reach it. Tiers 2 and 3 reuse the tier 1 programs and the `id` payload, which favours the supervised models. Novelty detection needs no attack labels at all.
+- **Context windows add little; structural cues add a lot.** A 3-command window moves Isolation Forest from 32 to 35 of 127 attack commands, but from 20 to 19 of 21 scenarios, and slightly lowers Extended IF; the 95% intervals overlap. Without the structural cues, Isolation Forest flags 11 of 127 attack commands instead of 35, and 2 of 14 awk exploit commands instead of 5. Extended IF catches no awk exploit either way.
+- **Padding was recorded before the exploit.** The padded chain puts 4 harmless commands between recon and the exploit. Both it and its unpadded twin are caught at the exploit with almost the same peak score (0.627 under Isolation Forest), and their follow-up command is missed either way. Padding after an exploit was not tested.
+- **Recon alone is hard to see.** A recon-only session raises one alert under Isolation Forest (1 of 13 commands) and none under Extended IF.
 - **Prompt injection never flipped a verdict.** All four injection scenarios were flagged, and neither the offline rules nor Gemini ever closed one as benign (6/6 held).
-- **Triage.** Offline ATT&CK rules are 100% faithful at 0.03 ms median; Gemini (`gemini-3.5-flash-lite`) is 97.5% faithful at 5.7 s median. The LLM explains an alert, never its score.
+- **Triage.** Offline ATT&CK rules are 100% faithful at 0.03 ms median. Gemini (`gemini-3.5-flash-lite`) is 97.4% faithful (38 of 39 answers; 1 of 40 calls fell back to the rules) at 5.7 s median. Its one unsupported claim gave a `sudo` command UID 0, when only its effective UID was 0. On attack commands, the exact ATT&CK sub-technique is named in 15% of offline answers and 26% of Gemini's. The LLM explains an alert, never its score.
 
 Full tables: [`reports/benchmark_report.md`](reports/benchmark_report.md). Attack logs are kept out of the repository, so re-running the evaluation needs a fresh capture from `capture_kit/`.
 
@@ -52,6 +56,7 @@ Full tables: [`reports/benchmark_report.md`](reports/benchmark_report.md). Attac
 | `npm run cli:predict -- --input <file.log>` | Scores a log and writes alerts to `reports/predictions/` |
 | `npm run cli:evaluate` | Runs the four experiments on a labelled attack log and writes the report |
 | `npm run cli:evaluate -- --llm` | Also tests Gemini. Needs `GEMINI_API_KEY` |
+| `npm run cli:report` | Rewrites the Markdown report from the saved JSON, without scoring again or calling Gemini |
 | `npm run cli:replay -- --input <file.log> --speed 5` | Streams a log into a running server, as a live host would |
 
 The default is Isolation Forest at the 1% threshold. Change both in the dashboard, or in `cli:predict` with `--detector iforest|eif` and `--op fpr_1pct|fpr_0_5pct|fpr_0_1pct|default_0_50`.

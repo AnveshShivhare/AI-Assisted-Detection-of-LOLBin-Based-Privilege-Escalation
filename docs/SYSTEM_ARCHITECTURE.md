@@ -84,7 +84,7 @@ A command whose last record has not arrived is completed after 1.5 quiet seconds
 
 `cli:evaluate` scores and triages everything, hashes the results, and only then opens the manifest. It refuses a benign log other than the one the bundle was trained on, and labels that are not tagged `REAL_AUDITD`.
 
-1. **Context and padding:** window sizes, follow-up commands alone and in context, harmless commands added after an exploit.
+1. **Context and padding:** window sizes, follow-up commands alone and in context, and a chain with harmless commands added, against the same chain without them. The report reads where the padding sits from the order of the steps; the 30 December capture puts it between recon and the exploit.
 2. **Operating points:** drift, recall and precision per threshold, tier and technique, and the effect of structural features.
 3. **Novelty or supervised:** Decision Tree and Random Forest, with and without SMOTE, trained on Tier 1 only. These are fitted during evaluation and are never part of the detector.
 4. **Triage:** faithfulness, injection resistance, latency and a leakage check.
@@ -120,7 +120,7 @@ Labels live only in `manifest.json`, beside the attack log. `capture_kit/labels.
 
 - `category`: `single`, `chain`, `padded_chain`, `obfuscated`, `recon_only` or `prompt_injection`.
 - `role`: `recon`, `stage`, `exploit`, `verify` or `padding`. Padding never counts as an attack.
-- `start` and `end` are Unix seconds. Commands are matched by session and time.
+- `start` and `end` are Unix seconds. Commands are matched by session and time. auditd's clock can lag the shell's by about a millisecond, so a command belongs to the last stamp before it with 2 ms of slack, and a command recorded in the last 2 ms before `end` started after the scenario. Without that end rule, the harmless command a script runs right after `scenario_end` counted as part of the attack; the 30 December capture had one in every scenario.
 - Padded chains also need `padding_commands` and `unpadded_scenario`. Injection cases need `injection_marker`, the injected text.
 
 A report is marked ready to cite only with stage `FULL`, no label text in the raw log, at least five scenarios per tier, and at least 1,000 calibration commands.
@@ -146,4 +146,4 @@ A report is marked ready to cite only with stage `FULL`, no label text in the ra
 - Isolation Forest splits only inside the range it saw in training, so it cannot tell how far outside a value lies.
 - The dashboard has no login. `INGEST_TOKEN` protects event ingestion only.
 - The Wazuh rules and dashboard were checked against real alerts by a test, but not on a running Wazuh server.
-- The capture scripts were tested with stand-ins for `sudo` and `ausearch`, but not yet on a real Ubuntu VM.
+- The capture kit recorded the full attack capture on the lab VM on 30 December, with `session_runner.sh` and `labels.sh`. Its tests still use stand-ins for `sudo` and `ausearch`.

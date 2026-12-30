@@ -1,5 +1,6 @@
 import type { DetectorId } from '../core/types';
 import type { EvaluationReport } from './evaluate';
+import type { PaddingPlacement } from './manifest';
 import type { Rate } from './metrics';
 
 const NAME: Record<DetectorId, string> = { iforest: 'Isolation Forest', eif: 'Extended IF' };
@@ -16,6 +17,15 @@ function count(r: Rate, digits = 1): string {
 }
 function interval(r: Rate, digits = 1): string {
   return r.ci95 ? `${pct(r.ci95[0], digits)} to ${pct(r.ci95[1], digits)}` : 'n/a';
+}
+function overlaps(a: Rate, b: Rate): boolean {
+  return a.ci95 !== null && b.ci95 !== null && a.ci95[0] <= b.ci95[1] && b.ci95[0] <= a.ci95[1];
+}
+/** Where the padding went. Reports written before the placement was recorded give null. */
+function paddingWhere(placement: PaddingPlacement | null | undefined): string {
+  if (placement === 'before_exploit') return 'between the recon and the exploit';
+  if (placement === 'after_exploit') return 'between the exploit and what follows it';
+  return 'into a chain';
 }
 function cell(text: string): string {
   return text.replaceAll('|', '\\|').replaceAll('\n', ' ');
@@ -34,6 +44,7 @@ function table(headers: string[], rows: string[][]): string {
 export function findings(report: EvaluationReport) {
   const { experiment1, experiment2, experiment3, experiment4 } = report;
   const out = { exp1: [] as string[], exp2: [] as string[], exp3: [] as string[], exp4: [] as string[] };
+  const placement = experiment1.padding_placement;
 
   for (const d of ['iforest', 'eif'] as const) {
     const of = (variant: string) =>
@@ -42,8 +53,9 @@ export function findings(report: EvaluationReport) {
     const three = of('session_n3');
     if (one?.event_recall.rate != null && three?.event_recall.rate != null) {
       const delta = (three.event_recall.rate - one.event_recall.rate) * 100;
+      const noise = overlaps(one.event_recall, three.event_recall) ? '; the 95% intervals overlap' : '';
       out.exp1.push(
-        `${NAME[d]}: a session window of 3 ${Math.abs(delta) < 0.05 ? 'leaves event recall unchanged' : `${delta > 0 ? 'raises' : 'lowers'} event recall by ${Math.abs(delta).toFixed(1)} points`} against isolated commands, from ${count(one.event_recall)} to ${count(three.event_recall)}. Hold-out FPR goes from ${pct(one.holdout_fpr.rate, 2)} to ${pct(three.holdout_fpr.rate, 2)}.`
+        `${NAME[d]}: a session window of 3 ${Math.abs(delta) < 0.05 ? 'leaves event recall unchanged' : `${delta > 0 ? 'raises' : 'lowers'} event recall by ${Math.abs(delta).toFixed(1)} points`} against isolated commands, from ${count(one.event_recall)} to ${count(three.event_recall)}${noise}. Scenario recall goes from ${count(one.scenario_recall)} to ${count(three.scenario_recall)}, and hold-out FPR from ${pct(one.holdout_fpr.rate, 2)} to ${pct(three.holdout_fpr.rate, 2)}.`
       );
     }
     if (three && three.follow_up.score_jump !== null) {
@@ -56,7 +68,7 @@ export function findings(report: EvaluationReport) {
     const most = pads[pads.length - 1];
     if (none && most && none !== most) {
       out.exp1.push(
-        `${NAME[d]}: with ${most.padding_commands} harmless commands inserted after the exploit, recall on the follow-up commands goes from ${pct(none.follow_up_recall.rate)} to ${pct(most.follow_up_recall.rate)}, while scenario recall goes from ${pct(none.scenario_recall.rate)} to ${pct(most.scenario_recall.rate)}.`
+        `${NAME[d]}: with ${most.padding_commands} harmless commands inserted ${paddingWhere(placement)}, recall on the follow-up commands goes from ${pct(none.follow_up_recall.rate)} to ${pct(most.follow_up_recall.rate)}, while scenario recall goes from ${pct(none.scenario_recall.rate)} to ${pct(most.scenario_recall.rate)}.`
       );
     }
     const at1 = experiment2.operating_points.find(
@@ -65,8 +77,12 @@ export function findings(report: EvaluationReport) {
     const at50 = experiment2.operating_points.find(
       (p) => p.detector === d && p.operating_point === 'default_0_50'
     )!;
+    const ci = at1.holdout_fpr.ci95;
+    const held = ci
+      ? ` Its 95% interval, ${interval(at1.holdout_fpr, 2)}, ${ci[0] > 0.01 ? 'lies above' : ci[1] < 0.01 ? 'lies below' : 'includes'} the 1% target.`
+      : '';
     out.exp2.push(
-      `${NAME[d]}: the 1% threshold gives ${pct(at1.holdout_fpr.rate, 2)} on later benign activity it never saw, or ${num(at1.false_alerts_per_10k, 0)} false alerts per 10,000 events. The uncalibrated 0.50 threshold gives ${pct(at50.holdout_fpr.rate, 1)}.`
+      `${NAME[d]}: the 1% threshold gives ${pct(at1.holdout_fpr.rate, 2)} on later benign activity it never saw, or ${num(at1.false_alerts_per_10k, 0)} false alerts per 10,000 events.${held} The uncalibrated 0.50 threshold gives ${pct(at50.holdout_fpr.rate, 1)}.`
     );
     if (at1.precision_at_1_in_10k !== null) {
       out.exp2.push(
@@ -87,6 +103,18 @@ export function findings(report: EvaluationReport) {
         `${NAME[d]}: structural cues change awk exploit-event recall from ${count(without.awk_exploit_event_recall)} to ${count(withCues.awk_exploit_event_recall)}, and hold-out FPR from ${pct(without.holdout_fpr.rate, 2)} to ${pct(withCues.holdout_fpr.rate, 2)}.`
       );
     }
+  }
+
+  if (placement === 'before_exploit') {
+    out.exp1.push(
+      'The padding sits before the exploit, so each follow-up command still has the exploit in its window, with or without padding. This capture does not test padding after an exploit.'
+    );
+  }
+  const unpadded = experiment1.padding.filter((p) => p.variant === 'session_n3' && p.padding_commands === 0);
+  if (unpadded.length > 0 && unpadded.every((p) => p.follow_up_recall.total > 0 && p.follow_up_recall.hits === 0)) {
+    out.exp1.push(
+      'In a session window of 3 without padding, neither detector flags a follow-up command, so padding has no follow-up detection to remove.'
+    );
   }
 
   // Recall is only comparable between models that spend the same false positives.
@@ -123,6 +151,12 @@ export function findings(report: EvaluationReport) {
       out.exp3.push(
         `${r.model} did not keep its threshold: set for 1%, it gave ${pct(r.holdout_fpr.rate)} false positives on later benign activity. Its recall at that setting is not a fair figure.`
       );
+      const atDefault = experiment3.rows.find((x) => x.model === r.model && x.setting === 'default 0.50');
+      if (atDefault?.holdout_fpr.rate != null && atDefault.holdout_fpr.rate <= 0.01) {
+        out.exp3.push(
+          `At the default 0.50, ${r.model} gives ${pct(atDefault.holdout_fpr.rate, 2)} false positives on later benign activity and catches ${count(atDefault.tier2.events)} of Tier 2 and ${count(atDefault.tier3.events)} of Tier 3 commands: the calibrated threshold failed, not the model's ranking.`
+        );
+      }
     }
   }
   for (const e of experiment4.engines) {
@@ -204,7 +238,7 @@ export function renderReport(report: EvaluationReport): string {
         ])
     )
   );
-  add('**Table 1c. Benign-padding fragmentation.** Harmless commands inserted between the exploit and what follows it.');
+  add(`**Table 1c. Benign-padding fragmentation.** Harmless commands inserted ${paddingWhere(e1.padding_placement)}, against the same chain without them.`);
   add(
     table(
       ['Window', 'Detector', 'Padding', 'Scenario recall', 'Event recall', 'Follow-up recall', 'Follow-up mean score'],
@@ -390,7 +424,10 @@ export function renderReport(report: EvaluationReport): string {
       '- One lab host and one operator. Benign behaviour elsewhere will differ, so thresholds need recalibrating per host.',
       '- Only successful `execve` calls are scored. Shell builtins, redirections and pipes never appear in auditd as commands, and shell-level escapes are already decoded when it records them (Trizna et al., 2025).',
       '- Session windows depend on audit session ids. An attacker who opens a new session starts with an empty window.',
-      '- Supervised models see only Tier 1 attacks by design. With broader labels they could do better.',
+      '- Supervised models see only Tier 1 attacks by design. "Unseen" means unseen commands: Tiers 2 and 3 can reuse the programs and payloads of Tier 1, which favours the supervised models.',
+      ...(e1.padding_placement === 'before_exploit'
+        ? ["- Padding was recorded only before the exploit. Padding after it, which would push the exploit out of the follow-up commands' window, was not tested."]
+        : []),
     ].join('\n')
   );
   add('## References');

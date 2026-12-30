@@ -53,6 +53,29 @@ export const CATEGORY_LABEL: Record<ScenarioCategory, string> = {
   prompt_injection: 'Prompt-injection suite',
 };
 
+/** Where the harmless commands of a padded chain sit, relative to its exploit. */
+export type PaddingPlacement = 'before_exploit' | 'after_exploit' | 'mixed';
+
+/**
+ * Reads the placement from the order of each padded chain's steps. Null when there is no padded
+ * chain. 'mixed' when chains disagree, or when one chain has padding on both sides of its exploit.
+ */
+export function paddingPlacement(scenarios: readonly Scenario[]): PaddingPlacement | null {
+  const seen = new Set<PaddingPlacement>();
+  for (const s of scenarios) {
+    if (s.category !== 'padded_chain') continue;
+    const roles = s.steps.map((step) => step.role);
+    const exploit = roles.indexOf('exploit');
+    const pads = roles.flatMap((role, i) => (role === 'padding' ? [i] : []));
+    if (exploit < 0 || pads.length === 0) continue;
+    if (pads.every((i) => i < exploit)) seen.add('before_exploit');
+    else if (pads.every((i) => i > exploit)) seen.add('after_exploit');
+    else seen.add('mixed');
+  }
+  if (seen.size === 0) return null;
+  return seen.size === 1 ? [...seen][0] : 'mixed';
+}
+
 export function parseManifest(text: string): EvaluationManifest {
   const manifest = JSON.parse(text) as EvaluationManifest;
   if (manifest.schema !== 'lolbin_eval_manifest_v1' || !Array.isArray(manifest.scenarios)) {
@@ -72,17 +95,25 @@ export interface LabelledEvent {
   role: StepRole;
 }
 
-/** auditd truncates to milliseconds, so an event may appear to start just before its step. */
+/**
+ * auditd truncates to milliseconds and its clock can lag the shell's, so a command can appear to
+ * start up to this long before the label stamp that came just before it.
+ */
 const CLOCK_SLACK = 0.002;
 
-/** Joins already-scored events to a scenario by audit session and time. */
+/**
+ * Joins already-scored events to a scenario by audit session and time. A command belongs to the
+ * last stamp before it, allowing for the lag. The scenario's end is such a stamp too: a command
+ * recorded within the slack before it started after the scenario ended, such as the first
+ * harmless command a script runs right after `scenario_end`.
+ */
 export function matchScenario(events: readonly AuditEvent[], scenario: Scenario): LabelledEvent[] {
   const first = scenario.steps[0].start - CLOCK_SLACK;
-  const last = scenario.steps[scenario.steps.length - 1].end + CLOCK_SLACK;
+  const end = scenario.steps[scenario.steps.length - 1].end - CLOCK_SLACK;
   const matched: LabelledEvent[] = [];
   events.forEach((event, index) => {
     if (event.session_id !== scenario.session_id) return;
-    if (event.epoch < first || event.epoch > last) return;
+    if (event.epoch < first || event.epoch >= end) return;
     const step = scenario.steps.findLast((s) => s.start - CLOCK_SLACK <= event.epoch);
     if (step) matched.push({ index, role: step.role });
   });

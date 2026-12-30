@@ -32,6 +32,7 @@ import { unsupportedClaims } from './faithfulness';
 import {
   CATEGORY_LABEL,
   matchScenario,
+  paddingPlacement,
   type EvaluationManifest,
   type LabelledEvent,
   type Scenario,
@@ -332,7 +333,8 @@ function contextAblation({ predictions, usable, flagged }: Helpers) {
         })
       )
   );
-  return { operating_point: HEADLINE, windows, padding };
+  // Where the padding sits decides what Table 1c can show, so the report states it.
+  return { operating_point: HEADLINE, padding_placement: paddingPlacement(usable), windows, padding };
 }
 
 // ---------------------------------------------------------------------------------------------
