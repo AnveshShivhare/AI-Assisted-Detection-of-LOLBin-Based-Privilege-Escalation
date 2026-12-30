@@ -3,6 +3,17 @@ import { parseArgs, type ParseArgsConfig } from 'node:util';
 import { logDigest, parseAuditdLog, type ParsedLog } from '../src/core/auditd';
 import { DEFAULT_SCORING, OPERATING_POINTS, type DetectorId, type OperatingPoint } from '../src/core/types';
 
+// Load .env the same way the server does, so CLI runs (e.g. cli:evaluate --llm,
+// cli:predict --triage llm) see GEMINI_API_KEY and other settings. Keys are still
+// only read from the environment; this just fills it from the local .env when present.
+if (fs.existsSync('.env')) {
+  try {
+    process.loadEnvFile('.env');
+  } catch (error) {
+    console.warn(`Could not read .env: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 /** A new `benign.log` wins over the two-day baseline once it exists. */
 export const BENIGN_LOGS = ['data/real/benign.log', 'data/real/ubuntu_baseline_raw.log'];
 export const MANIFEST = 'data/real/manifest.json';

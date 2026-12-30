@@ -14,6 +14,12 @@ data/siem_delivery_log.json
 data/alert_dossiers.json
 reports/predictions/
 
+# Attack captures stay local only, never committed (kept out of the project on purpose).
+# The benign training log (ubuntu_baseline_raw.log) is tracked and is not matched here.
+data/real/attacks.log
+data/real/manifest.json
+data/real/pilot/
+
 # Office documents and local agent configuration
 presentation/
 *.pptx
