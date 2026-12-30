@@ -25,22 +25,24 @@ Each alert is saved with its full evidence: the command chain, the 3-command win
 
 Every command is scored together with the two before it in the same session. Live feed and Log triage show that 3-command window for each result: the three commands, the score with and without the window, and the pattern found across them.
 
-## Results so far
+## Results
 
-These come from a **pilot** attack capture of 9 scenarios, so treat them as a check of the method and not as final figures. The thresholds target a 1% false-positive rate (FPR).
+These come from a full capture of **26 attack scenarios (180 commands)** on the lab host, with no label text in the raw log, so the report is marked *ready to cite*. The thresholds target a 1% false-positive rate (FPR). The table covers the 21 tier 1–3 scenarios; recon-only and prompt-injection are reported separately below.
 
-| | Isolation Forest | Extended IF |
+| At the 1% FPR threshold | Isolation Forest | Extended IF |
 |:--|--:|--:|
 | False positives on 4,134 later benign commands | 1.77% | 1.09% |
-| Attack scenarios with at least one alert | 5 of 9 | 4 of 9 |
-| Attack commands flagged | 11 of 41 | 11 of 41 |
+| Attack scenarios with at least one alert | 19 of 21 | 14 of 21 |
+| Attack commands flagged | 35 of 148 | 27 of 148 |
 
-- **No clear winner against supervised models.** At equal false positives, the pilot is too small to separate them. Random Forest also lost its calibration: set for 1%, it gave 29% false positives on later activity.
-- **awk is still weak.** Structural features raised Isolation Forest from 1 to 2 of 5 awk exploit commands. Extended IF caught none.
-- **The pilot log contained label text.** The old attack script printed tier names, so 14 of 76 commands carry hints.
-- **Not measured yet:** benign padding, recon-only sessions, prompt injection, and the LLM.
+- **Isolation Forest leads here.** It catches more scenarios (19 vs 14) for a slightly higher false-positive rate, and flags every tier 3 obfuscation scenario (6/6). Both forests miss `tar --checkpoint` and SUID staging.
+- **Supervised models reach higher recall, but not at a usable cost.** At a matched 1% hold-out FPR, Random Forest + SMOTE flags 68% of unseen tier 2 commands and Random Forest 97% of tier 3 — yet set to 1% by its own calibration, Random Forest gives 30% false positives on later activity. The novelty detectors keep the threshold they were calibrated to.
+- **awk is still hard.** Structural cues lift Isolation Forest's awk exploit-event recall from 12.5% to 31.3% (2→5 of 16); Extended IF catches none.
+- **Low-signal cases behave as expected.** A recon-only session raises one alert under Isolation Forest and none under Extended IF, and benign padding after an exploit does not change recall.
+- **Prompt injection never flipped a verdict.** All four injection scenarios were flagged, and neither the offline rules nor Gemini ever closed one as benign (6/6 held).
+- **Triage.** Offline ATT&CK rules are 100% faithful at 0.03 ms median; Gemini (`gemini-3.5-flash-lite`) is 97.5% faithful at 5.7 s median. The LLM explains an alert, never its score.
 
-Full tables: [`reports/benchmark_report.md`](reports/benchmark_report.md). The pilot log is no longer kept here, so a new attack capture is needed to run the evaluation again.
+Full tables: [`reports/benchmark_report.md`](reports/benchmark_report.md). Attack logs are kept out of the repository, so re-running the evaluation needs a fresh capture from `capture_kit/`.
 
 ## Command line
 
@@ -56,7 +58,7 @@ The default is Isolation Forest at the 1% threshold. Change both in the dashboar
 
 ## Use your own capture
 
-[`capture_kit/`](capture_kit/README.md) has the scripts and steps for an Ubuntu VM. It records benign activity, notes when each attack scenario ran, exports the logs with their `manifest.json`, and can stream live events. You supply the attack commands.
+[`capture_kit/`](capture_kit/README.md) has the scripts and steps for an Ubuntu VM. It records benign activity, notes when each attack scenario ran, exports the logs with their `manifest.json`, and can stream live events. `capture_kit/session_runner.sh` generates a full labelled multi-tier capture in one run; edit it to use your own commands.
 
 1. Put `attacks.log` and `manifest.json` in `data/real/`.
 2. To replace the model as well, add `data/real/benign.log` and run `npm run cli:train`. Aim for at least 10,000 commands, so a 0.1% false-positive rate can be measured.
