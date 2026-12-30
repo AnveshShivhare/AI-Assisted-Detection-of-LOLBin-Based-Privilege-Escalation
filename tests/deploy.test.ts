@@ -13,6 +13,7 @@ import { smallDetector } from './helpers';
 const skip = process.platform === 'linux' && fs.existsSync('/bin/bash') ? false : 'needs Linux and bash';
 const sensor = path.resolve('capture_kit/05_install_sensor.sh');
 const detectorInstaller = path.resolve('deploy/install_detector_service.sh');
+const wazuhInstaller = path.resolve('deploy/install_wazuh.sh');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'deploy-'));
 const token = process.env.INGEST_TOKEN;
 after(() => {
@@ -88,5 +89,27 @@ test('the detector unit keeps the dashboard local and gives the bridge the inges
     const refused = await run(detectorInstaller, ['--print'], { LOTL_ADDRESS: address });
     assert.equal(refused.status, 1, address);
     assert.match(refused.output, /the VM reaches the host on/);
+  }
+});
+
+test('Wazuh publishes only its dashboard, on 127.0.0.1, and reads the alerts read-only', { skip }, async () => {
+  const { status, output } = await run(wazuhInstaller, ['--print']);
+  assert.equal(status, 0, output);
+  assert.deepEqual(output.match(/^PublishPort=.*$/gm), ['PublishPort=127.0.0.1:5601:5601']);
+  assert.ok(
+    output.includes(`Volume=${path.resolve('data/siem_alerts.json')}:/var/lotl/siem_alerts.json:ro,z\n`),
+    'the manager mounts the detector alerts read-only'
+  );
+  assert.equal(output.match(/^Image=.*:4\.14\.12$/gm)?.length, 3, 'all three images are pinned to 4.14.12');
+  // Passwords live in the env files and the indexer's user list, never in a unit.
+  assert.doesNotMatch(output, /PASSWORD|SecretPassword|kibanaserver/);
+  assert.equal(output.match(/^EnvironmentFile=/gm)?.length, 2);
+
+  for (const [variable, value] of [
+    ['LOTL_WAZUH_PORT', '443'],
+    ['LOTL_WAZUH_HEAP', 'lots'],
+  ]) {
+    const refused = await run(wazuhInstaller, ['--print'], { [variable]: value });
+    assert.equal(refused.status, 1, `${variable}=${value}`);
   }
 });

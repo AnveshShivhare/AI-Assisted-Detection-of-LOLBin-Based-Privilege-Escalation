@@ -78,7 +78,7 @@ curl --data-binary @some.log -H 'Content-Type: text/plain' \
   'http://127.0.0.1:3000/api/ingest/live?provenance=REAL_AUDITD&host=vm1'
 ```
 
-Each alert is appended to `data/siem_alerts.json`, one JSON object per line, and optionally posted to a webhook. For Wazuh, [`siem_integration/wazuh/SETUP.md`](siem_integration/wazuh/SETUP.md) covers the rules and a ready-made **Priv-Esc Monitor** dashboard.
+Each alert is appended to `data/siem_alerts.json`, one JSON object per line, and optionally posted to a webhook. For Wazuh, `bash deploy/install_wazuh.sh` runs Wazuh 4.14 in rootless podman on the same Linux machine. It reads that file, loads the rules, and imports a ready-made **Priv-Esc Monitor** dashboard. [`siem_integration/wazuh/SETUP.md`](siem_integration/wazuh/SETUP.md) covers this and the manual routes.
 
 For a live Ubuntu host, [deploy/README.md](deploy/README.md) installs two services. The detector runs on the host and the sensor on the VM, so commands on the VM become alerts from every boot, with nothing left open by hand. To run it by hand instead, use `capture_kit/04_live_shipper.sh`.
 

@@ -71,6 +71,35 @@ test('raw lines posted to the ingest endpoint become valid NDJSON alerts', async
   assert.equal((await fetch(`${base}/api/siem/alerts/nonsense`)).status, 404);
 });
 
+test('every number Wazuh passes on untouched has a fixed type in the Wazuh template', () => {
+  // Wazuh turns single JSON values into text but keeps arrays of objects as they are, so the
+  // indexer would guess those numbers' type from the first alert, and refuse later ones.
+  interface Mapping {
+    type?: string;
+    properties?: Record<string, Mapping>;
+  }
+  const template = JSON.parse(fs.readFileSync('siem_integration/wazuh/lotl_alerts_template.json', 'utf8'));
+  const mapped = (dotted: string) =>
+    dotted
+      .split('.')
+      .reduce<Mapping | undefined>((node, key) => node?.properties?.[key], template.mappings as Mapping);
+  const typed: string[] = [];
+  const walk = (value: unknown, at: string) => {
+    if (Array.isArray(value)) {
+      for (const item of value.filter((v) => v && typeof v === 'object')) {
+        for (const [key, inner] of Object.entries(item)) {
+          if (typeof inner === 'number' || typeof inner === 'boolean') typed.push(`${at}.${key}`);
+        }
+      }
+    } else if (value && typeof value === 'object') {
+      for (const [key, inner] of Object.entries(value)) walk(inner, `${at}.${key}`);
+    }
+  };
+  readAlerts().forEach((alert) => walk(alert, 'data'));
+  assert.ok(typed.includes('data.triage.top_z_features.value'));
+  for (const field of new Set(typed)) assert.ok(mapped(field)?.type, `${field} needs a type in the template`);
+});
+
 test('one line per request gives the same scores as one batch, and JSON bodies work too', async () => {
   const log = toLog([{ argv: ['whoami'], ses: 501 }, { ...AWK_ESCAPE, ses: 501 }]);
   const batch = (await (await post(`${LIVE}-batch`, log)).json()) as IngestResult;

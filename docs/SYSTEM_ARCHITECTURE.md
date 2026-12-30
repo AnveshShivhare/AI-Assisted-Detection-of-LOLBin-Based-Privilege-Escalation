@@ -145,5 +145,5 @@ A report is marked ready to cite only with stage `FULL`, no label text in the ra
 - auditd records arguments after the shell expands them, so some obfuscation is already undone and some is lost.
 - Isolation Forest splits only inside the range it saw in training, so it cannot tell how far outside a value lies.
 - The dashboard has no login. `INGEST_TOKEN` protects event ingestion only. The services in `deploy/` keep the dashboard on `127.0.0.1`, and on the VM's network they serve the ingest route alone (`INGEST_HOST`). So a monitored host cannot read alerts or change settings.
-- The Wazuh rules and dashboard were checked against real alerts by a test, but not on a running Wazuh server.
+- On 30 December, real alerts from the lab VM reached Wazuh 4.14.12 (podman, `deploy/install_wazuh.sh`). Rule 100501 fired on them, they were indexed, and Priv-Esc Monitor's saved objects imported with all their fields present. Rule 100502 (verdict Malicious) has been checked only with `wazuh-logtest`, not yet on a live Malicious alert. The dashboard has not yet been looked at in a browser.
 - The capture kit recorded the full attack capture on the lab VM on 30 December, with `session_runner.sh` and `labels.sh`. Its tests still use stand-ins for `sudo` and `ausearch`.

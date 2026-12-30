@@ -1,6 +1,6 @@
 # Run the live feed as services
 
-Two systemd services make the live feed automatic. Once both are installed, every program that starts on the VM reaches the detector about a second later and is scored, and alerts go to `data/siem_alerts.json`. This keeps working after a reboot of either machine, with no terminal or SSH tunnel left open.
+Two systemd services make the live feed automatic, and a third installer adds Wazuh (section 4). Once both are installed, every program that starts on the VM reaches the detector about a second later and is scored, and alerts go to `data/siem_alerts.json`. This keeps working after a reboot of either machine, with no terminal or SSH tunnel left open.
 
 | Machine | Service | Installer | Runs as |
 |:--|:--|:--|:--|
@@ -63,6 +63,26 @@ id
 
 On the host, open the dashboard at `http://127.0.0.1:3000` and go to the Live feed page. **Commands scored** should go up within a second or two.
 
+## 4. Wazuh on the host
+
+```bash
+bash deploy/install_wazuh.sh
+```
+
+This runs Wazuh 4.14.12 in rootless podman, as three more user services: `lotl-wazuh-indexer`, `lotl-wazuh-manager` and `lotl-wazuh-dashboard`. They start at boot, like the detector.
+
+- The manager reads `data/siem_alerts.json` read-only.
+  - At its first start it reads every alert already in the file.
+  - After that it goes on from where it stopped.
+- It loads the rules and imports **Priv-Esc Monitor**.
+- Only the Wazuh dashboard is reachable: `https://127.0.0.1:5601`, user `admin`. Show the password with `grep ^ADMIN_PASSWORD= ~/.local/share/lotl-wazuh/secrets.env`.
+
+The first start takes about three minutes. [siem_integration/wazuh/SETUP.md](../siem_integration/wazuh/SETUP.md) has the details. Check it with:
+
+```bash
+bash deploy/install_wazuh.sh --check
+```
+
 ## Day to day
 
 | To | On the host | On the VM |
@@ -73,6 +93,16 @@ On the host, open the dashboard at `http://127.0.0.1:3000` and go to the Live fe
 | Use a changed `.env` | `systemctl --user restart lotl-detector` | (no change needed) |
 | See the unit without installing | `bash deploy/install_detector_service.sh --print` | `bash 05_install_sensor.sh --print` |
 | Remove it | `bash deploy/install_detector_service.sh --uninstall` | `sudo bash 05_install_sensor.sh --uninstall` |
+
+For Wazuh, on the host:
+
+| To | Run |
+|:--|:--|
+| See if it runs, and if alerts arrive | `bash deploy/install_wazuh.sh --check` |
+| Follow the manager's log | `journalctl --user -u lotl-wazuh-manager -f` |
+| Load Priv-Esc Monitor again | `bash deploy/install_wazuh.sh --dashboard` |
+| Remove it, keep its data | `bash deploy/install_wazuh.sh --uninstall` |
+| Remove it with its data and passwords | `bash deploy/install_wazuh.sh --purge` |
 
 ## Things to know
 

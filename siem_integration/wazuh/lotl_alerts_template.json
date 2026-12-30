@@ -1,0 +1,25 @@
+{
+  "order": 1,
+  "index_patterns": ["wazuh-alerts-4.x-*"],
+  "mappings": {
+    "properties": {
+      "data": {
+        "properties": {
+          "triage": {
+            "properties": {
+              "top_z_features": {
+                "properties": {
+                  "feature": { "type": "keyword" },
+                  "value": { "type": "double" },
+                  "benign_mean": { "type": "double" },
+                  "z_score": { "type": "double" },
+                  "constant_in_training": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
